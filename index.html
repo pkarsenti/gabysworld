@@ -103,6 +103,17 @@
        birds perch on rooftops (TLPERCH: found by scanning the drawn street) and hop roof to roof when Gaby comes near;
        little V flocks on the far towers, one tower window always lit at night; Nana Pip's tower line; the towers and the
        hollow are already there on the first page of How Our Town Grew. telescope: steady speed, arrows stay held, no edges.
+       the towers are one drawing (towerArt/drawTower) used behind the street and in the telescope; at night someone walks
+       past the lit window. the trip board picks where to fly (unfound places show as '?'), or flies home. Thunder's hooves
+       touch the ground. Granny Marigold left the attic window (still in the book). wish bubbles don't bounce.
+       the round hollow (hollow): seeing it in the telescope unlocks a new place to fly. outside, a smooth grass bowl and a
+       round door open a crack; inside (lair), a long hall whose lamps wake as you pass, a hall of huge still machines with
+       a glass eye that follows you, a round chamber with a sealed door. crunch, munch... it's Wobble, having his snack
+       (step lair_meet: ★ moves the lines along). he flips the big switch and the lights stay on (LAIR.lit).
+       flights out of the windscreen (fly7): to the round hollow, round the night sky, and to Bolt's planet (with the rocket).
+       the big gears in the lair are in front, Gaby's head pokes over them. the plane's wings are swept, two of them, up and back.
+       lying down, swimming and the sun chair use the real figure (turned/leaned); followers wait at the pool's edge;
+       the sun-chair lines know when it's night.
   v51 (routines): the people on the main street have little routines: walkers wander their stretch and go to things there
        (jack-in-the-boxes, tea, the fridge, swings, seesaw, shop, café, doors, chasing the birds); the ones standing still wave,
        stretch and hop. two new walkers: Sami at the playground, Mr. Hal at the end of the street (routines)
@@ -715,9 +726,10 @@ function seated(px,py,o){                      // sitting on a chair, facing rig
   o=o||{};if(!o.outfit&&!o.plain)o=Object.assign({},o,{outfit:autoOutfit(o)});const s=o.s||1,hk=o.hk||1,hy=py-72*s-(hk-1)*HR*s*.8,sd=o.seed||1,H=HR*s*hk;
   if(o.shadow!==false)shadow(px,py,20*s);
   const of=o.outfit,bot=of&&(of.dress?'dress':of.bottom),cov=!of||bot==='pants'||bot==='leggings';
-  if(cov){stroke(6*s,of?of.bcol:o.pants||'#55606b');rline(px,py-34*s,px+20*s,py-34*s,sd+13,2);rline(px+20*s,py-34*s,px+20*s,py,sd+15,2);}
+  if(o.legs==='none'){}                         // (v51) the sun chair draws its own legs, stretched out
+  else if(cov){stroke(6*s,of?of.bcol:o.pants||'#55606b');rline(px,py-34*s,px+20*s,py-34*s,sd+13,2);rline(px+20*s,py-34*s,px+20*s,py,sd+15,2);}
   else{bareLeg(px,py-34*s,px+20*s,py-34*s,s,sd+13,o.fill);bareLeg(px+20*s,py-34*s,px+20*s,py,s,sd+15,o.fill);}
-  if(of){shoe(px+22*s,py,s,of,1);
+  if(of&&o.legs!=='none'){shoe(px+22*s,py,s,of,1);
     if(!cov){x.fillStyle=bot==='dress'?of.dress.col:of.bcol;x.beginPath();x.moveTo(px-11*s,py-46*s);x.lineTo(px+10*s,py-44*s);
       x.lineTo(px+(bot==='shorts'?14:24)*s,py-38*s);x.lineTo(px+(bot==='shorts'?14:24)*s,py-29*s);x.lineTo(px-12*s,py-28*s);x.closePath();x.fill();stroke(3.5*s);x.stroke();}}
   shirt(px,hy+H*.85,py-31*s,s,o.shirt,of?2.6:4);
@@ -870,7 +882,6 @@ const THINGS=[
   {id:'picture',x:30804,y:GY,label:'look at the heart picture'},
   {id:'plants',x:31085,y:HA,label:'water the plants'},
   {id:'bridge',x:1055,y:742,label:'look down'},
-  {id:'wave',x:1600,y:582,label:'wave back'},
   {id:'socks',x:1560,y:742,label:'look at the tiny socks'},
   {id:'drawings',x:2010,y:PH.loft,label:'look at my drawings'},
   {id:'slide',x:1790,y:582,label:'take the slide'},
@@ -1019,6 +1030,7 @@ function addMapPlace(m){const el=document.createElement('div');el.dataset.x=m.x;
   const g=document.getElementById('mapgrid'),race=g.querySelector('[data-race]');g.insertBefore(el,race);MAPS.push({el,show:m.show||(()=>true)});}
 addMapPlace({label:'🎂 The new café',x:28300,y:GY,show:()=>VER.cafe==='new'});
 addMapPlace({label:'🕯 The old bear cave',x:26100,y:GY,show:()=>!!(found.cavein||BC.grotto)});
+addMapPlace({label:'🍯 The honey grotto',x:BCX.hive-180,y:GY,show:()=>!!BC.grotto});   // (v51) once the wall is open
 function fillSailTo(ds){const g=document.getElementById('sailgrid');g.innerHTML='';
   const opts=(BEACH.done?[{k:'bears',name:'🐻 Bear City'}]:[]).concat(ds);
   opts.forEach(d=>{const el=document.createElement('div');el.textContent=d.name;g.appendChild(el);
@@ -1238,7 +1250,7 @@ async function tstLoop(){const t0=performance.now();           // between frames
         if(TST.chain.ph==='done'){const s=TST.state;s.res.push(...TST.chain.res.map(r=>Object.assign({},r,{id:'chain:'+r.id.replace(/^chain:/,'')})));s.queue.shift();tstSave(s);TST.mode='wait';setTimeout(()=>location.reload(),30);break;}}
       else if(TST.mode==='pick'){if(TST.n===0){tstUse('wardrobe');openSheet('book');tstClick([...document.querySelectorAll('#pickgrid .calday')].find(q=>q.textContent.trim()===TST.pick.name));}   // the real button
         TST.n++;tstPilot(null);tstOne(TST.n%4===0);
-        if(STORY.wait||(TRIP&&TST.n>80)||CH.step||HW.st!=='none'||duckActive()||DUCK.st==='coming'||BUS.st||FV||sheetOpen('fly')||(TST.pick.id==='lab'&&labOpen&&TST.n>80)||(TST.pick.id==='egypt'&&catQuest&&TST.n>80)||(TST.pick.id==='clover'&&bunQuest&&TST.n>80)||(TST.pick.id==='beach'&&BEACH.st!=='picnic'))TST.ok++;
+        if(STORY.wait||(TRIP&&TST.n>80)||CH.step||(typeof SCOPE!=='undefined'&&SCOPE.on)||(typeof F7!=='undefined'&&F7.on)||HW.st!=='none'||duckActive()||DUCK.st==='coming'||BUS.st||FV||sheetOpen('fly')||(TST.pick.id==='lab'&&labOpen&&TST.n>80)||(TST.pick.id==='egypt'&&catQuest&&TST.n>80)||(TST.pick.id==='clover'&&bunQuest&&TST.n>80)||(TST.pick.id==='beach'&&BEACH.st!=='picnic'))TST.ok++;
         if(TST.ok>30||TST.n>1500||TST.errs.length){tstFinish({id:'pick:'+TST.pick.id,st:TST.errs.length||TST.ok<=30?'FAIL':'PASS',note:TST.errs.length?TST.errs.slice(0,2).join(' | '):TST.ok<=30?'nothing started':''});break;}}
       else break;}
   }catch(e){TST.errs.push('robot: '+e.message);if(TST.mode==='story'){TST.cur.ph='end';TST.cur.fail='robot error';tstFinish(tstStoryResult());}}
@@ -1316,8 +1328,8 @@ function spawn(kind,px,py){const it={kind,x:px,y:py};ITEMS.push(it);return place
 const OOBLET={cat:1,bunny:1,kitty:1,puppy:1,sprout:1};
 function drawOoblet(k,px,py,b,sd,it){
   const DEFC={cat:'#e0c49a',kitty:'#e0c49a',bunny:'#f3eee6',puppy:'#c9925e',sprout:'#8fb3a0'},col=(it&&it.col)||DEFC[k]||'#e0c49a';
-  let f=1;if(it){if(it._lx!=null&&Math.abs(it.x-it._lx)>.4)it.fc=Math.sign(it.x-it._lx);it._lx=it.x;f=it.fc||1;}
-  const ph=(it?it.x:0)*.1,walking=it&&it._mv>0;if(it){if(it._px!=null&&Math.abs(it.x-it._px)>.4)it._mv=8;else if(it._mv>0)it._mv--;it._px=it.x;}
+  let f=1;if(it){if(it._lx!=null&&Math.abs(px-it._lx)>.4&&Math.abs(px-it._lx)<60)it.fc=Math.sign(px-it._lx);it._lx=px;f=it.fc||1;}
+  const ph=px*.1;if(it){if(it._px!=null&&Math.abs(px-it._px)>.4&&Math.abs(px-it._px)<60)it._mv=8;else if(it._mv>0)it._mv--;it._px=px;}const walking=it&&it._mv>0&&!it._swim;
   const breathe=walking?0:Math.sin(t*.045+sd*.7),legH=12,bob2=walking?Math.abs(Math.sin(ph))*2:0,rx=19+breathe*.5,ry=16+breathe*.9,cy=py-legH-15-b-bob2-breathe*.5;
   x.save();x.translate(px,0);x.scale(f,1);x.translate(-px,0);
   /* stick legs, with little round feet */
@@ -1344,7 +1356,7 @@ function drawOoblet(k,px,py,b,sd,it){
     x.fillStyle='#8fbf72';x.beginPath();x.ellipse(px+9,cy-ry-15,9,4.5,-.4+Math.sin(t*.05)*.1,0,7);x.fill();stroke(3);x.stroke();
     x.fillStyle='#a8cf8a';x.beginPath();x.ellipse(px-6,cy-ry-12,7,3.5,.5,0,7);x.fill();x.stroke();}
   /* big shiny eyes, blush, a tiny smile (and a nose for cats and puppies) */
-  const blink=(t+sd*13)%260<6;
+  const blink=(it&&it.sleep)||(t+sd*13)%260<6;
   (k==='puppy'?[[-7],[5]]:[[-6],[7]]).forEach(([ex],i)=>{const exx=px+ex+3,eyy=cy-2;
     if(blink){stroke(2.5);x.beginPath();x.moveTo(exx-3.5,eyy);x.lineTo(exx+3.5,eyy);x.stroke();return;}
     x.fillStyle=INK;x.beginPath();x.ellipse(exx,eyy,3.6,4.6,0,0,7);x.fill();x.fillStyle=PAPER;x.beginPath();x.arc(exx+1.2,eyy-1.8,1.5,0,7);x.fill();});
@@ -1882,7 +1894,7 @@ document.getElementById('wardbtn').addEventListener('click',()=>openWardrobe());
 document.getElementById('wardrand').addEventListener('click',e=>{e.stopPropagation();const pick=a=>a[(Math.random()*a.length)|0];
   if(wardTab==='me'){setLook({skin:pick(SKINC),hair:pick(HAIRC),style:pick(STYLES),eyes:pick(Object.keys(EYES))});tune([523,784,1046],70,'triangle');fillWardrobe();return;}
   if(wardTab==='friends'){['finn','wobble','nugget'].forEach(id=>{ALTS[id]=pick(ALTDEF[id].filter(([v])=>altOK(v)))[0];});applyAlts();writeSave();tune([523,784,1046],70,'triangle');fillWardrobe();return;}
-  if(Math.random()<.3)OUTFIT.dress=pick(DRESSES);else{const tp=pick(TOPS.filter(o=>!o.lock||!o.lock()));Object.assign(OUTFIT,{dress:null,top:tp.top,tcol:tp.tcol},pick(BOTTOMS));}
+  if(Math.random()<.3)OUTFIT.dress=pick(DRESSES);else{const tp=pick(TOPS.filter(o=>!o.lock||!o.lock()));let bt=pick(BOTTOMS);for(let k=0;k<8&&bt.bcol===tp.tcol;k++)bt=pick(BOTTOMS);Object.assign(OUTFIT,{dress:null,top:tp.top,tcol:tp.tcol},bt);}   // (v51) never the same colour top and bottom: it looked like a swimsuit
   Object.assign(OUTFIT,pick(SHOES));OUTFIT.shades=pick(SHADES);saveOutfit();mark('dressup');tune([523,784,1046],70,'triangle');fillWardrobe();});
 document.getElementById('bookbtn').addEventListener('click',()=>openSheet('book'));
 document.querySelectorAll('.sheet').forEach(sh=>sh.addEventListener('click',e=>{
@@ -2027,7 +2039,7 @@ function doAct(){
   doThing(plan.th);}
 function toggleUmb(){umbOpen=!umbOpen;mark('umbrella');bubbles.length=0;
   umbOpen?slide(300,800,.35,'sine',.04):slide(800,300,.35,'sine',.04);puff(UMB.x,UMB.top+40,5);
-  if(P.lounge>0)say(P.x-40,P.y-150,umbOpen?'ahh, nice and shady':'hello sunshine!');
+  if(P.lounge>0)say(P.x-40,P.y-150,dark()?(umbOpen?'an umbrella... at night? silly me.':'hello, moon!'):umbOpen?'ahh, nice and shady':'hello sunshine!');
   else say(P.x,P.y-120,umbOpen?'umbrella open!':'umbrella closed');}
 function splashIn(vy){                           // landing in the water
   P.swim=true;P.swimT=0;P.vy=0;P.ground=false;P.climb=null;
@@ -2055,7 +2067,7 @@ function doThing(th){
       P.face=-1;slide(400,700,.15,'sine',.04);break;
     case 'umbrella':toggleUmb();return;
     case 'lounge':P.lounge=1;P.x=CHAIR.x;P.y=GY;P.face=1;
-      say(P.x-40,P.y-150,umbOpen?'ahh, nice and shady':'what a sunny day!');tune([523,440,392],140,'sine');break;
+      say(P.x-40,P.y-150,dark()?'look at all the stars...':umbOpen?'ahh, nice and shady':'what a sunny day!');tune([523,440,392],140,'sine');break;
     case 'enterLib':mark('enterLib');goTo(ZL.x0+140,GY);P.face=1;say(P.x,P.y-120,'shhh... the library!');
       tune([523,659,784,1046],120,'sine');return;
     case 'exitLib':goTo(LIBF.door,GY);say(P.x,P.y-120,'bye bye books!');tune([1046,784,659],110,'sine');return;
@@ -2449,7 +2461,8 @@ function stepFollowers(){
     if(fSettle>40){const sp=settleSpot(i);                                   // (v51) she has stopped: nobody stays hanging on a ladder or crowds the telescope bubble
       if(Math.abs(f.y-P.y)>30||f.settled||Math.abs(sp.y-P.y)>4){f.settled=1;f.x+=(sp.x-f.x)*.06;f.y+=(sp.y-f.y)*.08;return;}}
     const idx=Math.min(trail.length-1,(i+1)*15);
-    const tp=trail[idx];
+    let tp=trail[idx];
+    if(tp&&tp.x>POOL.x0-10&&tp.x<POOL.x1+10&&tp.y>GY-4){const ex=Math.abs(tp.x-POOL.x0)<Math.abs(tp.x-POOL.x1)?POOL.x0-40-i*46:POOL.x1+40+i*46;tp={x:ex,y:GY};}   // (v51) the water: wait at the edge, don't walk on it
     if(tp){f.x+=(tp.x-f.x)*.25;f.y+=(tp.y-f.y)*.25;}
     const ahead=i===0?P:followers[i-1];      // never crowd whoever is in front of you
     const want=i===0?76:66;
@@ -2516,38 +2529,49 @@ function towerFlock(tp,nt){                       // a little flock lives on eac
     const bx=px+(fx-px)*e,by=py+(fy-py)*e;
     if(e<.05){x.beginPath();x.moveTo(bx-2,by);x.lineTo(bx+2,by);x.stroke();continue;}
     const fl=Math.sin(t*.35+i*1.7)*3;x.beginPath();x.moveTo(bx-5,by-fl);x.lineTo(bx,by);x.lineTo(bx+5,by-fl);x.stroke();}}
-function towersFar(cam,L,R,nt){const f=.84,off=cam.x*f;
+const LITK=3,LITM=1;                               // which tower has the lit window (cluster 3, second tower)
+function towerSpec(k,m){const r=i=>rp(k*13+m*101+i+500);
+  return {r,h:170+r(3)*160-(m?30:0),w:36+r(4)*30,type:(r(5)*3)|0,tilt:(r(6)-.5)*.06,gap:58+r(9)*40};}
+function towerLit(T){const wy=-14-13*Math.round(T.h*.62/13);return {x:-T.w/2+4,y:wy-6,w:16,h:14};}   // the lit window: two windows wide, so you can see someone inside
+function towerArt(k,m,nt){const key=k+'.'+m+(nt?'n':'d');let cv=TCV[key];if(cv)return cv;
+  const T=towerSpec(k,m),{r,h,w,type}=T;
   const body=nt?'#3d4a63':'#a7b6c6',win=nt?'#4d5b76':'#c3d2df',ivy=nt?'#3f5a48':'#86a873',leaf=nt?'#4f6a55':'#9cc184',ink=nt?'rgba(243,236,216,.3)':'rgba(43,43,43,.4)';
+  cv=TCV[key]=document.createElement("canvas");cv.width=(w+60)*2;cv.height=(h+70)*2;const old=x;x=cv.getContext("2d");x.scale(2,2);x.translate(w/2+30,h+40);
+  try{
+  const shape=()=>{x.beginPath();x.moveTo(-w/2,0);
+    if(type===0){x.lineTo(-w/2,-h*.8);x.lineTo(-w*.32,-h*.8);x.lineTo(-w*.32,-h);x.lineTo(w*.32,-h);x.lineTo(w*.32,-h*.8);x.lineTo(w/2,-h*.8);}       // stepped top
+    else if(type===1){x.lineTo(-w/2,-h);x.lineTo(-w*.1,-h-6);x.lineTo(w*.05,-h*.86);x.lineTo(w*.25,-h*.93);x.lineTo(w/2,-h*.78);}                       // broken top
+    else{x.lineTo(-w/2,-h*.92);x.lineTo(0,-h);x.lineTo(w/2,-h*.92);}
+    x.lineTo(w/2,0);x.closePath();};
+  shape();x.fillStyle=body;x.fill();x.save();x.clip();
+  x.fillStyle=win;for(let y=-14;y>-h;y-=13)for(let c=-w/2+5;c<w/2-6;c+=9)if(r(40+((y*7+c)|0)%50)>.18)x.fillRect(c,y,5,6);     // rows of windows (a few dark: broken)
+  x.fillStyle=ivy;x.beginPath();x.moveTo(-w/2-2,2);const iv=h*(.25+r(7)*.45);          // ivy climbing up from the bottom
+  for(let c=-w/2;c<=w/2+4;c+=6)x.lineTo(c,-iv*(.55+.45*Math.sin(c*.25+r(8)*9))-(Math.abs(c)<w*.2?iv*.2:0));x.lineTo(w/2+2,2);x.closePath();x.fill();
+  x.restore();shape();stroke(2,ink);x.stroke();
+  const topY=type===0?-h:type===1?-h*.86:-h*.92;
+  x.fillStyle=leaf;for(let i=0;i<4;i++){x.beginPath();x.arc(-w*.35+i*w*.24,topY+2-r(20+i)*4,4+r(24+i)*5,0,7);x.fill();}          // bushes on top
+  if(type===0){for(const sx of [-w*.42,w*.42]){x.beginPath();x.arc(sx,-h*.8,4+r(30)*3,0,7);x.fill();}}
+  stroke(2,ivy);for(let v=0;v<4;v++){const vx=-w*.4+v*w*.27,len=14+r(32+v)*h*.35;x.beginPath();x.moveTo(vx,topY+3);     // vines hanging down
+    for(let y=0;y<len;y+=6)x.lineTo(vx+Math.sin(y*.18+v)*1.6,topY+3+y);x.stroke();x.fillStyle=leaf;x.beginPath();x.arc(vx,topY+3+len,2.4,0,7);x.fill();}
+  if(type===0&&r(11)>.4){stroke(2,ink);x.beginPath();x.moveTo(0,-h);x.lineTo(0,-h-22);x.stroke();}                 // an old antenna
+  x.fillStyle=nt?'rgba(30,38,60,.25)':'rgba(220,233,244,.28)';shape();x.fill();                                    // haze: they're far away
+  if(nt&&k===LITK&&m===LITM){const W=towerLit(T);x.save();x.globalAlpha=.3;x.fillStyle='#f7d682';x.fillRect(W.x-3,W.y-3,W.w+6,W.h+6);x.restore();
+    x.fillStyle='#f7d682';x.fillRect(W.x,W.y,W.w,W.h);stroke(1.5,ink);x.strokeRect(W.x,W.y,W.w,W.h);}
+  }finally{x=old;}
+  return cv;}
+function towerPerson(T){const W=towerLit(T),c=W.x+W.w/2,u=(t%1500)/1500;   // someone in the lit window, going about their evening: across, a pause, back again
+  const p=u<.3?u/.3:u<.5?1:u<.8?1-(u-.5)/.3:0,px=W.x+3+p*(W.w-6),py=W.y+W.h;
+  x.fillStyle='rgba(60,46,40,.85)';x.beginPath();x.arc(px,py-8.2,1.9,0,7);x.fill();x.fillRect(px-1.8,py-6.4,3.6,6.4);}
+function drawTower(k,m,px,base,nt,sc,noPerson){const T=towerSpec(k,m),cv=towerArt(k,m,nt);sc=sc||1;
+  x.save();x.translate(px,base);x.rotate(T.tilt);x.scale(sc,sc);x.drawImage(cv,-T.w/2-30,-T.h-40,T.w+60,T.h+70);
+  if(nt&&k===LITK&&m===LITM&&!noPerson)towerPerson(T);x.restore();return T;}
+function towersFar(cam,L,R,nt){const f=.84,off=cam.x*f;
   const tops=[];
-  TCLUST.forEach(([X0,n],k)=>{
-    for(let m=0;m<n;m++){const r=i=>rp(k*13+m*101+i+500),dx=X0+m*(58+r(9)*40)+off;
+  TCLUST.forEach(([X0,n],k)=>{let dx=X0+off;
+    for(let m=0;m<n;m++){const T=towerSpec(k,m);if(m)dx+=T.gap;
       if(hillFade(dx)<.95||dx<L-120||dx>R+120)continue;
-      const h=170+r(3)*160-(m?30:0),w=36+r(4)*30,type=(r(5)*3)|0,tilt=(r(6)-.5)*.06,base=GY-110;
-      const key=k+'.'+m+(nt?'n':'d');let cv=TCV[key];
-      if(!cv){cv=TCV[key]=document.createElement('canvas');cv.width=(w+60)*2;cv.height=(h+70)*2;const old=x;x=cv.getContext('2d');x.scale(2,2);x.translate(w/2+30,h+40);
-        try{
-      const shape=()=>{x.beginPath();x.moveTo(-w/2,0);
-        if(type===0){x.lineTo(-w/2,-h*.8);x.lineTo(-w*.32,-h*.8);x.lineTo(-w*.32,-h);x.lineTo(w*.32,-h);x.lineTo(w*.32,-h*.8);x.lineTo(w/2,-h*.8);}       // stepped top
-        else if(type===1){x.lineTo(-w/2,-h);x.lineTo(-w*.1,-h-6);x.lineTo(w*.05,-h*.86);x.lineTo(w*.25,-h*.93);x.lineTo(w/2,-h*.78);}                       // broken top
-        else{x.lineTo(-w/2,-h*.92);x.lineTo(0,-h);x.lineTo(w/2,-h*.92);}
-        x.lineTo(w/2,0);x.closePath();};
-      shape();x.fillStyle=body;x.fill();x.save();x.clip();
-      x.fillStyle=win;for(let y=-14;y>-h;y-=13)for(let c=-w/2+5;c<w/2-6;c+=9)if(r(40+((y*7+c)|0)%50)>.18)x.fillRect(c,y,5,6);     // rows of windows (a few dark: broken)
-      x.fillStyle=ivy;x.beginPath();x.moveTo(-w/2-2,2);const iv=h*(.25+r(7)*.45);          // ivy climbing up from the bottom
-      for(let c=-w/2;c<=w/2+4;c+=6)x.lineTo(c,-iv*(.55+.45*Math.sin(c*.25+r(8)*9))-(Math.abs(c)<w*.2?iv*.2:0));x.lineTo(w/2+2,2);x.closePath();x.fill();
-      x.restore();shape();stroke(2,ink);x.stroke();
-      const topY=type===0?-h:type===1?-h*.86:-h*.92;
-      x.fillStyle=leaf;for(let i=0;i<4;i++){x.beginPath();x.arc(-w*.35+i*w*.24,topY+2-r(20+i)*4,4+r(24+i)*5,0,7);x.fill();}          // bushes on top
-      if(type===0){for(const sx of [-w*.42,w*.42]){x.beginPath();x.arc(sx,-h*.8,4+r(30)*3,0,7);x.fill();}}
-      stroke(2,ivy);for(let v=0;v<4;v++){const vx=-w*.4+v*w*.27,len=14+r(32+v)*h*.35;x.beginPath();x.moveTo(vx,topY+3);     // vines hanging down
-        for(let y=0;y<len;y+=6)x.lineTo(vx+Math.sin(y*.18+v)*1.6,topY+3+y);x.stroke();x.fillStyle=leaf;x.beginPath();x.arc(vx,topY+3+len,2.4,0,7);x.fill();}
-      if(type===0&&r(11)>.4){stroke(2,ink);x.beginPath();x.moveTo(0,-h);x.lineTo(0,-h-22);x.stroke();}                 // an old antenna
-      x.fillStyle=nt?'rgba(30,38,60,.25)':'rgba(220,233,244,.28)';shape();x.fill();                                    // haze: they're far away
-      if(nt&&k===3&&m===1){const wy=-14-13*Math.round(h*.62/13);x.save();x.globalAlpha=.35;x.fillStyle='#f7d682';x.fillRect(-w/2+3,wy-4,13,14);x.restore();x.fillStyle='#f7d682';x.fillRect(-w/2+5,wy,5,6);}   // one window is always lit at night. nobody says why
-        }finally{x=old;}}
-      if(!tops[k]||base-h<tops[k].y)tops[k]={x:dx,y:base-h+(type===1?h*.14:type===2?h*.08:0),k};
-      x.save();x.translate(dx,base);x.rotate(tilt);x.drawImage(cv,-w/2-30,-h-40,w+60,h+70);
-      x.restore();}});
+      const base=GY-110;drawTower(k,m,dx,base,nt);
+      if(!tops[k]||base-T.h<tops[k].y)tops[k]={x:dx,y:base-T.h+(T.type===1?T.h*.14:T.type===2?T.h*.08:0),k};}});
   tops.forEach(tp=>{if(tp)towerFlock(tp,nt);});}
 function sunBehind(){if(!started||R)return;x.save();x.setTransform(DPR,0,0,DPR,0,0);drawSun();x.restore();}
 function drawGround(cam){
@@ -2620,9 +2644,9 @@ function drawHouse2(){
   stroke(9);
   x.beginPath();x.moveTo(SLIDE.x0-16,SLIDE.y0);x.quadraticCurveTo(SLIDE.cx-16,SLIDE.cy,SLIDE.x1-16,SLIDE.y1);x.stroke();
   x.beginPath();x.moveTo(SLIDE.x0+20,SLIDE.y0-4);x.quadraticCurveTo(SLIDE.cx+22,SLIDE.cy,SLIDE.x1+22,SLIDE.y1);x.stroke();
-  // the person waving from the attic (her drawing)
-  fcirc(1600,522,48,7893,dark()?'#f3dca0':'#cfe3ea',6);   // Granny Marigold's round attic window
-  figure(1600,582,{s:.9,arms:'wave',look:'curl',seed:455,shirt:'#93b6c9',hair:'#7a4b32'});}
+  // the round attic window (from her drawing). (v51) Granny Marigold used to stand in it waving all day; she's only in the book now, for later
+  fcirc(1600,522,48,7893,dark()?'#f3dca0':'#cfe3ea',6);
+  x.fillStyle='#e3a0a0';x.beginPath();x.moveTo(1562,496);x.quadraticCurveTo(1580,530,1568,556);x.lineTo(1556,540);x.closePath();x.fill();x.beginPath();x.moveTo(1638,496);x.quadraticCurveTo(1620,530,1632,556);x.lineTo(1644,540);x.closePath();x.fill();}   // little curtains
 function drawBridge(){
   stroke(8);rline(BR.x0,BR.y,BR.x1,BR.y,601,3);rline(BR.x0,BR.y-56,BR.x1,BR.y-56,611,3);
   for(let bx=BR.x0;bx<=BR.x1;bx+=44)rline(bx,BR.y-56,bx,BR.y,621+bx,2);}
@@ -2947,10 +2971,14 @@ function drawLadders(){
     if(L.z==='board'||(L.z==='shaft'&&!labOpen))continue;
     rline(L.x-19,L.y0,L.x-19,L.y1,L.x+L.y0,2);rline(L.x+19,L.y0,L.x+19,L.y1,L.x+L.y0+5,2);
     for(let y=L.y0+16;y<L.y1;y+=26)rline(L.x-19,y,L.x+19,y,L.x+y,2);}}
+function wingShape(r0,r1,ry,dx,dy,tc,col){         // a wing: root from r0 to r1 on the body, tip pushed (dx,dy) from r1, tip chord tc (the root's direction)
+  const sg=Math.sign(r1-r0),tx1=r1+dx,ty=ry+dy,tx0=tx1-sg*tc;
+  x.fillStyle=col;x.beginPath();x.moveTo(r0,ry);x.lineTo(tx0,ty+(sg>0?6:6));x.quadraticCurveTo((tx0+tx1)/2,ty-8,tx1,ty);x.lineTo(r1,ry);x.closePath();x.fill();x.lineJoin='round';x.stroke();}
 function drawPlane(){                             /* (v51) three rooms: the cockpit, the cabin, the lookout. a third shorter, and a bit of a spaceship */
   const p=PLANE,X0=p.x0,X1=p.x1,W1=PROOM[0],W2=PROOM[1],B=PBUB,nite=dark()||flying&&night;
   /* the wings, behind */
-  stroke(8);x.fillStyle='#c9d3d6';x.beginPath();x.ellipse(PWING,300,86,230,0,0,7);x.fill();x.stroke();
+  /* (v51) two swept-back wings rising from the top, like a pair of bunny ears: wide at the body, narrower at the tip. the plane's nose is on the left, so they sweep right */
+  stroke(8);wingShape(PWING-150,PWING+90,PLANE.top+8,200,-200,100,'#b9c4c8');wingShape(PWING-180,PWING+60,PLANE.top+8,300,-130,110,'#c9d3d6');
   const path=()=>{x.beginPath();
     x.moveTo(X0+150,p.top);x.lineTo(X1-150,p.top);
     x.bezierCurveTo(X1+30,p.top,X1+30,p.bot,X1-150,p.bot);
@@ -2984,6 +3012,7 @@ function drawPlane(){                             /* (v51) three rooms: the cock
     if(nite){fillCirc(wx-8,p.ceil+56,2,7473+i,'#f3ecd8');fillCirc(wx+9,p.ceil+72,1.6,7475+i,'#f3ecd8');}
     else if(flying){stroke(2.5,PAPER);cloud(wx+14-((t*3+i*40)%60),p.ceil+66,6,7477+i);}});
   stroke(5);fbox(4258,p.ceil+22,140,100,7481,'#c9a07a',5);                                  // the trip board: a postcard for every place she has flown
+  if(LAIR.fresh&&!flying){const ay=p.ceil-6+Math.sin(t*.12)*8;x.fillStyle=MUSTARD;x.beginPath();x.moveTo(4316,ay);x.lineTo(4340,ay);x.lineTo(4340,ay+14);x.lineTo(4352,ay+14);x.lineTo(4328,ay+34);x.lineTo(4304,ay+14);x.lineTo(4316,ay+14);x.closePath();x.fill();stroke(3.5);x.stroke();}   // (v51) look here!
   const cards=PCARDS.filter(k=>visited(k));
   if(!cards.length){x.fillStyle=INK;x.font='700 15px '+PF;x.textAlign='center';x.fillText('where next?',4328,p.ceil+78);}
   cards.forEach((k,i)=>{const cx=4266+(i%2)*66,cy=p.ceil+30+(i/2|0)*44,cv=postcard(k);x.save();x.translate(cx+30,cy+19);x.rotate((i%2?.06:-.05));
@@ -3041,12 +3070,8 @@ function drawPlayer(){
     figure(px,py,Object.assign({},o,{arms:'up',shadow:false}));x.restore();return;}
   if(P.swim){aged(px,py,()=>drawSwimmer(px,py,o,P.face,P.walk*1.4,P.y>POOL.surf+20));return;}
   if(P.lounge>0){aged(px,py,()=>lounger(px,py,o));return;}
-  if(P.nap>0){aged(px,py,()=>{shadow(px,py,26);stroke(6);
-    rcircPath(px+30,py-24,HR,1211);x.fillStyle=LOOK.skin;x.fill();x.stroke();
-    fillCirc(px+25,py-27,2.8,1218);fillCirc(px+36,py-27,2.8,1219);
-    drawLook(px+30,py-24,'gaby',1400,HR,LOOK.hair);if(P.hat)drawLook(px+30,py-24,P.hat,1500,HR);
-    stroke(7,ACCENT);rline(px+16,py-20,px-26,py-18,1221,2);stroke(6);
-    rline(px-26,py-18,px-34,py-4,1231,2);});return;}
+  if(P.nap>0){aged(px,py,()=>{shadow(px,py,40);x.save();x.translate(px-6,py-15);x.rotate(Math.PI/2+Math.sin(t*.03)*.01);   // (v51) lying down: the same Gaby, on her side of the page
+    figure(0,48,Object.assign({},o,{arms:'down',shadow:false}));x.restore();});return;}
   if(P.sit>0){seated(px,py,gabyO({seed:1241,hand:P.x>SCH.x0&&P.x<SCH.x1?1:0}));
     if(inBurger())icon('fries',px+56,py-66,.75,1251);else if(inLib())openBook(px+25,py-40,RD.bk!=null?BOOKS[RD.bk].col:ACCENT);
     else if(P.x<SCH.x0)fillCirc(px+22,py-58,8,1251);return;}
@@ -3082,9 +3107,9 @@ function ring(cx,cy){if(SCENE)return;x.save();x.globalAlpha=.5+Math.sin(t*.12)*.
   rcirc(cx,cy,17+Math.sin(t*.1)*1.5,(t/9|0)%40);x.restore();}
 function drawThought(n,hop){
   if(SCENE)return;
-  const has=BAG.some(o=>o.kind===n.wish.k),j=has?Math.abs(Math.sin(t*.09))*-6:Math.sin(t*.05+n.x)*2;
+  const has=BAG.some(o=>o.kind===n.wish.k),j=has?0:Math.sin(t*.05+n.x)*2;   /* (v51) no bouncing when she has the thing: too distracting */
   let hy=n.drawn?n.y-frTall(n.drawn)-6-(hop||0):n.duck?n.y-(n.big?160:118):n.diver?POOL.surf-118:(n.inPit||n.swimmer)?n.y-96:n.seat?n.y-128:n.y-148-(hop||0)-(n.hopY||0);
-  {const tgt=hy-(n.rtHop?Math.sin(n.rtHop/16*Math.PI)*14:0);n._thy=n._thy==null||Math.abs(n._thy-tgt)>220?tgt:n._thy+(tgt-n._thy)*.2;}   // (v51) glide, don't jump about
+  {const tgt=hy;n._thy=n._thy==null||Math.abs(n._thy-tgt)>220?tgt:n._thy+(tgt-n._thy)*.2;}   // (v51) glide, don't jump about
   const bx=n.x+30,by=n._thy+j;hy=n._thy;
   x.save();x.globalAlpha=.95;x.fillStyle=has?'#fdf0c4':PAPER;stroke(3.5);
   rcircPath(n.x+12,hy+38,4,1);x.fill();x.stroke();rcircPath(n.x+20,hy+26,6,2);x.fill();x.stroke();
@@ -3319,39 +3344,35 @@ function drawBurgerTop(){                        // in front of everybody: the b
   stroke(5);rline(PIT.x0,GY-44,PIT.x1,GY-44,7325,1);}
 
 /* ======================= the pool ======================= */
-function drawSwimmer(px,py,o,face,ph,under){       // py is the water line; the head bobs just above it
-  const f=face||1,sd=o.seed||1,k=Math.sin(ph)*9;
-  if(o.outfit){bareLeg(px-22*f,py+14,px-50*f,py+8+k,1,sd+13,o.fill);bareLeg(px-22*f,py+16,px-50*f,py+20-k,1,sd+17,o.fill);}
-  else{stroke(6.5,o.pants||'#55606b');
-  rline(px-22*f,py+14,px-50*f,py+8+k,sd+13,1.5);rline(px-22*f,py+16,px-50*f,py+20-k,sd+17,1.5);}
-  x.lineCap='round';stroke(19);x.beginPath();x.moveTo(px+6*f,py+6);x.lineTo(px-24*f,py+14);x.stroke();
-  x.strokeStyle=o.shirt||'#cbb9a0';x.lineWidth=12;x.stroke();
-  stroke(6);const a=ph*.9;
-  rline(px+4*f,py+6,px+4*f+Math.cos(a)*24*f,py+6-Math.sin(a)*22,sd+9,1.5);
-  rline(px+4*f,py+8,px+4*f-Math.cos(a)*18*f,py+10+Math.sin(a)*14,sd+11,1.5);
-  head(px+16*f,py-12,HR,1,sd,o);
+function drawSwimmer(px,py,o,face,ph,under){       // py is the water line; the head bobs just above it. (v51) the body is the real figure, stretched out flat under the water, kicking
+  const f=face||1,sd=o.seed||1;
+  const SUITS=['#d9654b','#5b8fc9','#e3a0b8','#6fae74','#9b6fc0','#ef9a3e'],suit=SUITS[Math.abs(Math.floor(sd*7))%SUITS.length];     // a swimsuit, not their clothes
+  const A=1.15,hx=px+16*f,hy=py-10,bx=hx-f*14*Math.sin(A),by=hy+14*Math.cos(A);     // the neck is where the head is: the body hangs down and back from it
+  x.save();x.translate(bx,by);x.rotate(f*A);
+  figure(0,70,Object.assign({},o,{arms:'up',walk:ph*1.3,turn:1,face:1,noHead:1,shadow:false,shirt:suit,swimsuit:1,
+    outfit:{top:'tee',tcol:suit,bottom:'shorts',bcol:suit,dress:null,shoes:null,boots:0,shades:null}}));x.restore();
+  head(hx,hy,HR,1,sd,o);
   if(under){stroke(2.5);x.beginPath();x.arc(px+16*f+6*f,py-4,3,0,7);x.stroke();}}   // holding her breath
-function lounger(px,py,o,shades){                  // lying back on the lounge chair
-  const sd=o.seed||1,hip=[px-18,py-42],knee=[px+22,py-48],foot=[px+58,py-42],sh=[px-50,py-78],hd=[px-60,py-100];
-  const of=o.outfit,bot=of&&(of.dress?'dress':of.bottom),cov=!of||bot==='pants'||bot==='leggings';
-  const leg=(a,b,c,d,sd2)=>{if(cov){stroke(7,of?of.bcol:o.pants||'#55606b');rline(a,b,c,d,sd2,1);}else bareLeg(a,b,c,d,1,sd2,o.fill);};
+function lounger(px,py,o,shades){                  // lying back on the lounge chair. (v51) legs stretched out along the seat, the real upper body leaned back on the backrest
+  o=Object.assign({},o);if(!o.outfit&&!o.plain)o.outfit=autoOutfit(o);
+  const sd=o.seed||1,of=o.outfit,hip=[px-24,py-41],knee=[px,py-46],foot=[px+26,py-41];
+  const bot=of&&(of.dress?'dress':of.bottom),cov=!of||bot==='pants'||bot==='leggings';
+  const leg=(a,b,c,d,sd2)=>{if(cov){stroke(6.5,of?of.bcol:o.pants||'#55606b');rline(a,b,c,d,sd2,1);}else bareLeg(a,b,c,d,1,sd2,o.fill);};
   leg(hip[0],hip[1],knee[0],knee[1],sd+13);leg(knee[0],knee[1],foot[0],foot[1],sd+15);
-  leg(hip[0],hip[1]+4,knee[0]+3,knee[1]+6,sd+17);leg(knee[0]+3,knee[1]+6,foot[0]+5,foot[1]+5,sd+19);
-  if(of){shoe(foot[0]+4,foot[1]+4,1,of,1);
-    if(!cov){x.fillStyle=bot==='dress'?of.dress.col:of.bcol;x.beginPath();x.moveTo(hip[0]-12,hip[1]-10);x.lineTo(hip[0]+(bot==='shorts'?14:26),hip[1]-14);
-      x.lineTo(hip[0]+(bot==='shorts'?16:30),hip[1]+2);x.lineTo(hip[0]-6,hip[1]+8);x.closePath();x.fill();stroke(3.5);x.stroke();}}
-  x.lineCap='round';stroke(22);x.beginPath();x.moveTo(hip[0],hip[1]);x.lineTo(sh[0],sh[1]);x.stroke();
-  x.strokeStyle=o.shirt||'#cbb9a0';x.lineWidth=15;x.stroke();
-  stroke(6);rline(sh[0]+2,sh[1],hd[0]-18,hd[1]-12,sd+9,1);rline(hd[0]-18,hd[1]-12,hd[0]-6,hd[1]-20,sd+10,1);   // hand behind her head
-  rline(sh[0]+8,sh[1]+6,px-4,py-50,sd+11,1);
-  head(hd[0],hd[1],HR,1,sd,o);
-}
+  leg(hip[0],hip[1]+3,knee[0]+2,knee[1]+5,sd+17);leg(knee[0]+2,knee[1]+5,foot[0]+3,foot[1]+4,sd+19);
+  if(of){shoe(foot[0]+4,foot[1]+3,1,of,1);
+    if(!cov){x.fillStyle=bot==='dress'?of.dress.col:of.bcol;x.beginPath();x.moveTo(hip[0]-10,hip[1]-9);x.lineTo(hip[0]+(bot==='shorts'?12:20),hip[1]-11);
+      x.lineTo(hip[0]+(bot==='shorts'?14:22),hip[1]+3);x.lineTo(hip[0]-6,hip[1]+8);x.closePath();x.fill();stroke(3.5);x.stroke();}}
+  x.save();x.translate(hip[0],hip[1]);x.rotate(-.5);x.translate(-hip[0],-hip[1]);
+  seated(hip[0],hip[1]+34,Object.assign({},o,{shadow:false,legs:'none',handAt:[-10,-90]}));
+  if(shades){const hx=hip[0],hy=hip[1]+34-72;fbox(hx-12,hy-4,10,7,sd+31,INK,1.5);fbox(hx+2,hy-4,10,7,sd+33,INK,1.5);}
+  x.restore();}
 function drawChair(){
   const cx=CHAIR.x,sy=GY-34;
-  stroke(6,'#9fb0c8');rline(cx-36,sy,cx-46,GY,8101,1);rline(cx+62,sy,cx+70,GY,8103,1);rline(cx+12,sy,cx+14,GY,8105,1);
+  stroke(6,'#9fb0c8');rline(cx-28,sy,cx-36,GY,8101,1);rline(cx+28,sy,cx+34,GY,8103,1);rline(cx,sy,cx+2,GY,8105,1);   // (v51) a smaller chair, so she fits it as she is
   const strip=(x1,y1,x2,y2)=>{x.lineCap='butt';stroke(17);x.beginPath();x.moveTo(x1,y1);x.lineTo(x2,y2);x.stroke();
     x.strokeStyle=SAGE;x.lineWidth=11;x.stroke();x.setLineDash([10,10]);x.strokeStyle=PAPER;x.stroke();x.setLineDash([]);x.lineCap='round';};
-  strip(cx-80,sy-70,cx-40,sy);strip(cx-40,sy,cx+70,sy);}
+  strip(cx-62,sy-58,cx-30,sy);strip(cx-30,sy,cx+36,sy);}
 function drawUmbrella(X,top,u,sc){                  // her striped umbrella; u=0 closed, 1 open
   sc=sc||1;const half=(14+136*u)*sc,rim=top+(170-90*u)*sc,dh=rim-top,n=6;
   const arc=(a0,a1)=>{for(let j=0;j<=8;j++){const a=a0+(a1-a0)*j/8;x.lineTo(X+Math.cos(a)*half,rim-Math.sin(a)*dh);}};
@@ -3531,7 +3552,7 @@ function bareLeg(x1,y1,x2,y2,s,sd,skin){stroke(6.2*s);rline(x1,y1,x2,y2,sd,2);st
 function gabyArm(x1,y1,x2,y2,s,sd,o){                 // a short sleeve, a bare arm and a little hand
   const mx=x1+(x2-x1)*.3,my=y1+(y2-y1)*.3;
   stroke(5.4*s);rline(x1,y1,x2,y2,sd,1);stroke(3.2*s,o.fill||SKIN);rline(x1,y1,x2,y2,sd,1);
-  stroke(6.6*s);rline(x1,y1,mx,my,sd+3,0);stroke(4.4*s,o.shirt);rline(x1,y1,mx,my,sd+3,0);
+  if(!o.swimsuit){stroke(6.6*s);rline(x1,y1,mx,my,sd+3,0);stroke(4.4*s,o.shirt);rline(x1,y1,mx,my,sd+3,0);}
   rcircPath(x2,y2,2.9*s,sd+5);x.fillStyle=o.fill||SKIN;x.fill();stroke(1.6*s);x.stroke();}
 function gabyFigure(px,py,o){
   const s=o.s||1,hk=o.hk||1,H=HR*s*hk,hy=py-84*s-(hk-1)*HR*s*.8,sh=py-70*s,hip=py-40*s,sd=o.seed||1,of=o.outfit;
@@ -3550,7 +3571,7 @@ function gabyFigure(px,py,o){
   if(walkArms){if(u<=.3){const h=hand(0);gabyArm(px-shx,sy,h[0],h[1],s,sd,o);}
     const h=hand(1);gabyArm(px+shx,sy,h[0],h[1],s,sd+7,o);}
   else gabyArms(px,sh,s,sd,o,0);
-  head(px+f*2*s*u,hy,H,s*hk,sd,Object.assign({},o,{turn:u}));}
+  if(!o.noHead)head(px+f*2*s*u,hy,H,s*hk,sd,Object.assign({},o,{turn:u}));}
 const ARMJOB={
   work:(s,f)=>({x:(16+Math.sin(t*.25)*7)*s*f,y:16*s}),
   tap:(s,f)=>({x:20*s*f,y:(-2+Math.abs(Math.sin(t*.16))*14)*s}),
@@ -3567,7 +3588,7 @@ function gabyArms(px,sh,s,sd,o,sw){const L=[px-8*s,sh+3*s],R=[px+8*s,sh+3*s],f=o
     gabyArm(B,L[1],h.b?px+h.b[0]:px-17*s*f,h.b?sh+h.b[1]:sh+25*s,s,sd,o);gabyArm(F,R[1],px+h.x,sh+h.y,s,sd+7,o);}
   else{const k=sw*1.1;                        // arms swing opposite her legs as she walks
     gabyArm(L[0],L[1],px-16*s-k,sh+26*s-Math.abs(k)*.35,s,sd,o);gabyArm(R[0],R[1],px+16*s+k,sh+26*s-Math.abs(k)*.35,s,sd+7,o);}}
-function shoe(fx,fy,s,of,dir){
+function shoe(fx,fy,s,of,dir){if(!of.shoes)return;          // barefoot (swimming)
   if(of.boots){x.fillStyle=of.shoes;x.fillRect(fx-5*s,fy-14*s,10*s,12*s);stroke(2*s);x.strokeRect(fx-5*s,fy-14*s,10*s,12*s);}
   x.fillStyle=of.shoes;x.beginPath();x.ellipse(fx+(dir||0)*3*s,fy-2.5*s,7*s,4.2*s,0,0,7);x.fill();stroke(2*s);x.stroke();}
 function skirtShape(px,top,s,kind,col,pat,sd){
@@ -3678,6 +3699,7 @@ function petSplash(f){const m=f.pm;m.st='swim';m.bob=Math.random()*6;m.dunk=0;
   m.tx=POOL.x0+60+Math.random()*(POOL.x1-POOL.x0-120);f.y=POOL.surf+10;f.rot=0;
   puff(f.x,POOL.surf-6,9,'drop');ripples.push({x:f.x,t:0});crunch(.14,.035);tone(520+Math.random()*300,.09,'sine',.03);}
 const PRE=['toLadder','climb','walk','bounce','edgeGo'];
+let poolChatAt=0;const poolChat=()=>{if(t<poolChatAt)return false;poolChatAt=t+420+Math.random()*300;return true;};   // (v51) one bit of pool chatter every 7-12 seconds, however many friends are in
 function stepPoolPet(f,i){
   const m=f.pm,sp=2.6;
   if(m.d>0&&PRE.indexOf(m.st)>=0){m.d--;return;}
@@ -3689,7 +3711,7 @@ function stepPoolPet(f,i){
     case 'climb':f.x=BOARD.lad;f.y-=2.4;if(f.y<=BOARD.y){f.y=BOARD.y;m.st='walk';}break;
     case 'walk':f.y=BOARD.y;f.x+=sp;if(f.x>=BOARD.tip-16){f.x=BOARD.tip-16;m.st='bounce';m.u=0;}break;
     case 'bounce':m.u++;f.y=BOARD.y-Math.abs(Math.sin(m.u*Math.PI/12))*22;boardWob=Math.max(boardWob,7);
-      if(m.u===10)say(f.x,BOARD.y-80,[petName(f)+'! wheee!','cannonball!','me too!','here i come!'][i%4]);
+      if(m.u===10&&poolChat())say(f.x,BOARD.y-80,[petName(f)+'! wheee!','cannonball!','me too!','here i come!'][i%4]);
       if(m.u>=24){f.y=BOARD.y;petArc(f,POOL.x0+150+Math.random()*(POOL.x1-POOL.x0-280),POOL.surf+10,140,44,i%2?1:-1);
         slide(500,950,.22,'sine',.03);}break;
     case 'edgeGo':f.y=GY;f.x+=Math.sign(POOL.x1+24-f.x)*sp;
@@ -3708,8 +3730,8 @@ function stepPoolPet(f,i){
       if(t%28===i*7%28)ripples.push({x:f.x,t:0});
       const pal=followers.find(o=>o!==f&&o.pm&&o.pm.st==='swim'&&Math.abs(o.x-f.x)<80);     // splash fights!
       if(pal&&(t+i*61)%300===0){puff((f.x+pal.x)/2,POOL.surf-8,10,'drop');crunch(.12,.03);
-        say(f.x,POOL.surf-70,['splash attack!','take that!','splishy splash!'][i%3]);
-        setTimeout(()=>say(pal.x,POOL.surf-70,['hee hee!','no fair!','splash back!'][i%3]),600);}
+        if(poolChat()){say(f.x,POOL.surf-70,['splash attack!','take that!','splishy splash!'][i%3]);
+        setTimeout(()=>say(pal.x,POOL.surf-70,['hee hee!','no fair!','splash back!'][i%3]),600);}}
       if(!P.swim){m.st='outGo';m.side=P.x<(POOL.x0+POOL.x1)/2?-1:1;}
       break;}
     case 'outGo':{f.y=POOL.surf+10+Math.sin(t*.1+i)*3;const ex=m.side<0?POOL.x0+30:POOL.x1-30;
@@ -4062,6 +4084,7 @@ function raceDraw(){
 
 let camSY=null;                                   // where the camera is (up and down), so it can glide after Gaby
 function draw(){
+  if(F7.on){fly7Draw();return;}                    // (v51) flying to the round hollow: only the windscreen view
   if(SCOPE.on&&SCOPE.t>20){x.setTransform(DPR,0,0,DPR,0,0);x.fillStyle='#14162a';x.fillRect(0,0,innerWidth,innerHeight);scopeDraw();return;}   // (v51) looking through the telescope: only the telescope is drawn
   let camY;
   if(flying)camY=640+Math.sin(t*.05)*6;
@@ -4145,7 +4168,8 @@ function draw(){
       ?(OOBLET[it.kind]?0:isFol?Math.abs(Math.sin(t*.09+i))*3:Math.abs(Math.sin(t*.05+i))*2)          // (v51) the round ones breathe and walk on their own
       :(it.kind==='balloon'?Math.sin(t*.05+i)*3:0);
     const wet=it.x>POOL.x0&&it.x<POOL.x1&&Math.abs(it.y-POOL.surf)<4;
-    const ix=it.x+(it.ox||0),iy=(wet?it.y+6+Math.sin(t*.06+i)*3:it.y)+(it.oy||0);
+    const swimming=it.pm&&(it.pm.st==='swim'||it.pm.st==='outGo');it._swim=swimming?1:0;     // (v51) swimming: half in the water (the water tints the rest), no walking legs
+    const ix=it.x+(it.ox||0),iy=(swimming?POOL.surf+24+Math.sin(t*.08+i)*2:wet?it.y+6+Math.sin(t*.06+i)*3:it.y)+(it.oy||0);
     if(it.rot){x.save();x.translate(ix,iy-20);x.rotate(it.rot);x.translate(-ix,-(iy-20));}
     itemArt(it.kind,ix,iy,i*97+13,bob,it);if(it.rot)x.restore();});
   if(!inZone()&&!flying)drawTownDucks(cam);
@@ -4745,15 +4769,15 @@ function ringed(cx,cy,r){x.fillStyle='#e0b25e';x.beginPath();x.arc(cx,cy,r,0,7);
   stroke(4,'#f3ecd8');x.beginPath();x.ellipse(cx,cy,r*1.9,r*.45,-.3,Math.PI*.92,Math.PI*2.08);x.stroke();}
 function twinkleStar(cx,cy,r){const p=1+Math.sin(t*.12)*.12;x.save();x.globalAlpha=.25;x.fillStyle='#f3d36b';x.beginPath();x.arc(cx,cy,r*1.8*p,0,7);x.fill();x.restore();
   starShape(cx,cy,r*p);x.fillStyle='#f3d36b';x.fill();stroke(3);x.stroke();fillCirc(cx-r*.22,cy-r*.05,2.2,1);fillCirc(cx+r*.22,cy-r*.05,2.2,2);}
-function tripPlane(px,py,s,rot,faces,blast){if(tripPlane.off)return;           // a little copy of the plane (flying right, so the cockpit leads). (v51) redrawn like the new plane: round windows, the glass bubble
+function tripPlane(px,py,s,rot,faces,blast,wheels){if(tripPlane.off)return;           // a little copy of the plane (flying right, so the cockpit leads). (v51) redrawn like the new plane: round windows, the glass bubble
   x.save();x.translate(px,py);x.rotate(rot||0);x.scale(s,s);
+  if(wheels){stroke(3.5);[-40,48].forEach((wx,i)=>{rline(wx,22,wx,36,641+i,0);fcirc(wx,40,7,643+i,'#55606b',3);});}   // (v51) parked: always on its wheels
   if(blast>0){x.save();x.translate((Math.random()-.5)*2*blast,(Math.random()-.5)*2*blast);    /* (v51) to Bolt's planet and back, it is not really a plane: a big rocket blast out of the back */
     [[1,'#d9654b',22],[.72,'#ef9a3e',16],[.45,'#f3d36b',10]].forEach(([k,c,w])=>{const L=(70+Math.random()*26)*blast*k*1.6;
       x.fillStyle=c;x.beginPath();x.moveTo(-80,-w);x.quadraticCurveTo(-80-L*.5,-w*1.3,-80-L,(Math.random()-.5)*6);x.quadraticCurveTo(-80-L*.5,w*1.3,-80,w);x.closePath();x.fill();});
     stroke(3.5);x.beginPath();x.moveTo(-80,-22);x.quadraticCurveTo(-80-60*blast,-30,-80-140*blast,0);x.quadraticCurveTo(-80-60*blast,30,-80,22);x.stroke();
     x.fillStyle='#8a8478';x.fillRect(-86,-12,10,24);stroke(3);x.strokeRect(-86,-12,10,24);x.restore();}
-  x.fillStyle='#c9d3d6';stroke(4);x.beginPath();x.ellipse(14,-46,12,28,0,0,7);x.fill();x.stroke();
-  x.beginPath();x.ellipse(14,46,12,28,0,0,7);x.fill();x.stroke();
+  stroke(4);wingShape(34,-14,-21,-26,-32,18,'#b9c4c8');wingShape(38,-10,-21,-42,-20,20,'#c9d3d6');   // (v51) two swept wings rising from the top (it flies right, so they sweep left)
   const body=()=>{x.beginPath();x.moveTo(-62,-25);x.lineTo(62,-25);x.bezierCurveTo(98,-25,98,26,62,26);
     x.lineTo(-62,26);x.bezierCurveTo(-90,26,-88,-25,-62,-25);x.closePath();};
   body();x.fillStyle='#f7f2e6';x.fill();
@@ -4763,7 +4787,7 @@ function tripPlane(px,py,s,rot,faces,blast){if(tripPlane.off)return;           /
   x.fillStyle='#cfe6f2';x.beginPath();x.moveTo(70,-25);x.quadraticCurveTo(92,-24,96,-4);x.lineTo(72,-4);x.closePath();x.fill();stroke(2.5);x.stroke();   // the windscreen
   stroke(2.5);rline(-100,17,100,17,627,0);
   [-28,56].forEach((dx,i)=>rline(dx,-25,dx,7,629+i,0));
-  if(faces){head(78,6,7,.5,631,gabyO({hat:null}));}else{stroke(2.5);rline(78,16,78,8,633,0);rcirc(78,6,4,635);}
+  if(faces){head(81,-11,7,.5,631,gabyO({hat:null}));}else{stroke(2.5);rline(81,-4,81,-8,633,0);rcirc(81,-11,4,635);}   // (v51) Gaby's head in the windscreen
   x.restore();
   stroke(4.5);body();x.stroke();
   x.save();x.globalAlpha=.45;x.fillStyle='#dcefff';x.beginPath();x.ellipse(-46,-25,15,20,0,Math.PI,0);x.fill();x.restore();       // the glass bubble
@@ -4897,7 +4921,7 @@ function tripDraw(){
       else if(!back){                                      // there it is
         const e=ease(u),cx=760+(PCX-760)*e,cy=240+(PCY-240)*e,r=40+(PR-40)*e;
         ringed(170,130,26);twinkleStar(820-e*100,90,13);robotPlanet(cx,cy,r,1);
-        const px=390+(PCX-390)*e,py=(290)+((PCY-PR-24)-290)*e;tripPlane(px,py,.8+e*.15,-.05+e*.05,1);
+        const px=390+(PCX-390)*e,py=(290)+((PCY-PR-44)-290)*e;tripPlane(px,py,.8+e*.15,-.05+e*.05,1,0,e>.6);
         caption("there it is: Bolt's planet!");}
       else{                                                // going home again
         const e=ease(u);robotPlanet(PCX-e*900,PCY-e*200,PR-e*250,1);homePlanet(1150-e*560,900-e*330,60+e*260);
@@ -4916,7 +4940,7 @@ function tripDraw(){
     [1.15,2.05,3.9,4.85,5.95].forEach((a,i)=>at(a,()=>{stroke(5,'#7d8b94');rline(0,0,0,-90,7201+i,1);rline(-14,0,0,-40,7203+i,1);rline(14,0,0,-40,7205+i,1);
       fcirc(0,-96,7,7207+i,(t/24|0)%2===i%2?'#f3d36b':'#e3a0a0',3);}));
     [.45,1.95,2.7,3.75,5.2].forEach((a,i)=>at(a,()=>{x.fillStyle=['#93b6c9','#c98a9b','#e0b25e'][i%3];x.beginPath();x.moveTo(-8,0);x.lineTo(0,-24);x.lineTo(8,0);x.fill();stroke(3);x.stroke();}));
-    at(0,()=>tripPlane(0,-24,.95,0,0));
+    at(0,()=>tripPlane(0,-44,.95,0,0,0,1));
     at(DOME_A,()=>{x.fillStyle='#bcc8d0';x.beginPath();x.arc(0,0,80,Math.PI,0);x.closePath();x.fill();stroke(6);x.stroke();
       fcirc(0,-30,26,7221,'#9fb0c8',4);x.fillStyle=INK;x.fillRect(-4,-38,8,7);x.fillRect(-5,-30,10,10);
       fcirc(-50,-34,9,7223,'#fdf0c4',3);fcirc(50,-34,9,7225,'#fdf0c4',3);});
@@ -5016,10 +5040,10 @@ function egPillow(px,py,w,h,col,trim){
   stroke(3,trim);x.beginPath();x.moveTo(l+10,tp+h*.5);x.quadraticCurveTo(px,tp+h*.5+3,r-10,tp+h*.5);x.stroke();
   [[l+6,tp+2],[r-6,tp+2],[l+6,py-2],[r-6,py-2]].forEach(([a,b],i)=>fcirc(a,b,4.5,900+i,trim,2.5));}
 function egCat(px,py,col,seed,sleep,crown){
-  itemArt('cat',px,py,seed,sleep?0:Math.abs(Math.sin(t*.06+seed))*2,{kind:'cat',col});
+  itemArt('cat',px,py,seed,sleep?0:Math.abs(Math.sin(t*.06+seed))*2,{kind:'cat',col,sleep:!!sleep});
   if(sleep){x.fillStyle=INK;x.font='700 15px "Comic Sans MS","Chalkboard SE","Comic Neue","Marker Felt",sans-serif';x.textAlign='center';
     const z=(t*.5+seed*7)%60;x.save();x.globalAlpha=1-z/60;x.fillText('z',px+18+z*.3,py-40-z*.6);x.restore();
-    stroke(3);x.beginPath();x.moveTo(px-10,py-21);x.lineTo(px-4,py-21);x.moveTo(px+4,py-21);x.lineTo(px+10,py-21);x.stroke();}   // closed eyes
+}   // (v51) the cat's own eyes close (they used to be drawn in the old spot, as black lines)
   if(crown)drawLook(px,py-40,'crown',seed,9);}
 function egPyramid(cx,base,h,seed){
   x.fillStyle='#e6c27f';x.beginPath();x.moveTo(cx-h*1.1,base);x.lineTo(cx,base-h);x.lineTo(cx+h*1.1,base);x.closePath();x.fill();
@@ -5065,7 +5089,7 @@ function egScene(camx,people){
   egSphinx(EG.sphinx,EG.gy);
   [2560,2780].forEach((cx,i)=>egColumn(cx,EG.gy,250,0,9451+i*7));fbox(2520,EG.gy-276,300,26,9465,'#e9d6ad',5);
   stroke(2.5,'rgba(43,43,43,.45)');for(let i=0;i<8;i++){const gx=2540+i*34;x.beginPath();x.arc(gx,EG.gy-263,4,0,7);x.stroke();}
-  tripPlane(EG.plane,EG.gy-24,.95,0,0);
+  if(!(TRIP&&TRIP.ph==='back'))tripPlane(EG.plane,EG.gy-44,.95,0,0,0,1);   // (v51) not while it's taking off (that one is drawn flying)
   EGNAP.forEach((n,i)=>{egPillow(n.x,EG.gy,70,22,n.pc,'#e0b25e');egCat(n.x,EG.gy-20,n.col,9471+i*11,1);});
   EGCATS.forEach((k,i)=>{egPillow(k.x,EG.gy,k.crown?96:76,k.crown?30:24,k.pc,'#e0b25e');egCat(k.x,EG.gy-(k.crown?28:22),k.col,9501+i*13,k.sleep,k.crown);});
   egPillow(EG.big,EG.gy,230,56,'#b49ac7','#e0b25e');
@@ -5102,12 +5126,12 @@ function egyptDraw(){
       egCaption(u<.35?'over the clouds...':u<.7?'over the sea...':'is that... sand?');}
     else{                                               // there they are: the pyramids
       const u=(T.t-430)/220,e=ease(u);egScene(camOf(T.gx),false);
-      tripPlane(-120+(EG.plane-camOf(T.gx)+TW/2+120)*e,170+(EG.gy-24-170)*e,.95,.1*(1-e),1);
+      tripPlane(-120+(EG.plane-camOf(T.gx)+TW/2+120)*e,170+(EG.gy-44-170)*e,.95,.1*(1-e),1,0,e>.6);
       if(T.t<450){x.save();x.globalAlpha=1-(T.t-430)/20;x.fillStyle=PAPER;x.fillRect(-900,-400,TW+1800,TH+800);x.restore();}
       egCaption('Egypt! look at the pyramids!');}}
   else if(T.ph==='back'){
     if(T.t<150){const e=ease(T.t/150),cx=camOf(EG.plane);egScene(cx,false);
-      tripPlane(EG.plane-cx+TW/2+e*700,EG.gy-24-e*380,.95,-.3*Math.min(1,T.t/30),1);egCaption('bye bye, Egypt!');}
+      tripPlane(EG.plane-cx+TW/2+e*700,EG.gy-44-e*380,.95,-.3*Math.min(1,T.t/30),1);egCaption('bye bye, Egypt!');}
     else{const u=(T.t-150)/150;
       const g=x.createLinearGradient(0,0,0,TH);g.addColorStop(0,'#a9d4ea');g.addColorStop(1,'#fbe8c4');x.fillStyle=g;x.fillRect(-900,-400,TW+1800,TH+800);
       x.save();x.globalAlpha=ease(u);tripSky('#1b2340','#2d3657');tripStars(T.t*2);x.restore();
@@ -5129,11 +5153,16 @@ function egyptDraw(){
 /* ======================= where shall we fly? ======================= */
 /* once a story has unlocked a place, the plane asks where to go. Gaby can go to any of them, friends or no friends */
 const DESTS=[
-  {k:'night',name:'🌙 fly around the night sky',ok:()=>true,go:()=>{flying=true;mark('fly');say(P.x,P.y-120,'up we go');puff(P.x,P.y-70,10);beep(260,.35,'sawtooth');}},
-  {k:'egypt',name:'🐈 Egypt',ok:()=>catQuest||found.egypt,go:()=>{mark('fly');startEgypt();}},
-  {k:'space',name:"🤖 Bolt's planet",ok:()=>doorOpen||found.space||boltWith(),go:()=>{mark('fly');startTrip();}},
-  {k:'clover',name:'🐰 Clover Island',ok:()=>bunQuest,go:()=>{mark('fly');startClover();}},
-  {k:'ducks',name:'🏴‍☠️ Duck Village',ok:()=>DUCK.villageOpen,go:()=>{mark('fly');startDuckV();}}];
+  {k:'night',name:'🌙 fly around the night sky',ok:()=>true,go:()=>{mark('fly');fly7Start(()=>{flying=true;say(P.x,P.y-120,'up we go');puff(P.x,P.y-70,10);beep(260,.35,'sawtooth');},'night');}},   // (v51) the take-off, out of the windscreen
+  {k:'egypt',name:'🐈 Egypt',ok:()=>catQuest||found.egypt,go:()=>{mark('fly');fly7Start(()=>{startEgypt();TRIP.t=649;},'egypt');}},
+  {k:'space',name:"🤖 Bolt's planet",ok:()=>doorOpen||found.space||boltWith(),go:()=>{mark('fly');fly7Start(()=>{startTrip();TRIP.t=779;},'space');}},   // (v51) the windscreen flight, then land on the planet
+  {k:'clover',name:'🐰 Clover Island',ok:()=>bunQuest,go:()=>{mark('fly');fly7Start(()=>{startClover();TRIP.t=649;},'clover');}},
+  {k:'ducks',name:'🏴‍☠️ Duck Village',ok:()=>DUCK.villageOpen,go:()=>{mark('fly');fly7Start(()=>{startDuckV();TRIP.t=649;},'ducks');}},
+  {k:'hollow',name:'⭕ the round hollow',ok:()=>LAIR.known,go:()=>{mark('fly');LAIR.fresh=0;fly7Start(()=>{goTo(HO.x0+460,GY);P.face=1;mark('hollowvisit');tone(330,.4,'sine',.03);   // (v51) seen in the telescope; the flight there first
+    setTimeout(()=>say(P.x,P.y-130,LAIR.met?"Wobble's secret lair...":'so quiet down here...'),900);});}}];
+const DHINT={egypt:'go to the library! look for a book with a cat in it...',clover:'go to the library! look for a book with a bunny in it...',
+  ducks:'go to the library! look for a book with ducks in it...',hollow:'climb up to the telescope on the plane and look around...'};
+Object.defineProperty(DHINT,'space',{get:()=>labOpen?'go down to the secret lab under the garden, and look for a round door...':'go to the library! look for a book about how the town began...'});   // (v51) a little clue when she taps a place she hasn't found yet
 const anyDest=()=>DESTS.slice(1).some(d=>d.ok());
 function destPic(k){
   if(k==='night'){pgSky(1);moon(400,70,30);[[60,190,'#d49a86'],[150,210,'#9fb0c8'],[330,200,'#c9a07a']].forEach(([hx,hy,rc],i)=>{
@@ -5145,13 +5174,21 @@ function destPic(k){
     robotPlanet(310,350,170,1);homePlanet(70,70,34);tripPlane(170,140,.8,-.2,1);}
   else if(k==='ducks'){x.fillStyle='#9fd6ee';x.fillRect(0,0,480,300);pgSun(410,60);x.fillStyle='#8cc3dc';x.fillRect(0,190,480,110);
     stroke(3,PAPER);wave(30,90,262,1);wave(380,440,280,2);dvIsland(250,222,1.25);tripPlane(110,70,.55,-.15,0);}
+  else if(k==='hollow'){x.fillStyle='#cfe6f2';x.fillRect(0,0,480,300);pgSun(410,60);
+    x.fillStyle='#98c278';x.beginPath();x.moveTo(0,300);for(let X=0;X<=480;X+=10)x.lineTo(X,120+Math.pow(Math.abs(X/480-.5)*2,2.2)*-90+40);x.lineTo(480,300);x.fill();
+    x.fillStyle='#a9cf86';x.fillRect(0,230,480,70);x.save();x.beginPath();x.rect(0,0,480,240);x.clip();fcirc(250,262,80,15301,'#a7b6c6',5);fcirc(250,262,62,15303,'#8d9cad',4);x.restore();
+    x.fillStyle='#14182a';x.fillRect(253,190,8,50);tripPlane(110,190,.8,0,0);}
   else{x.fillStyle='#bfe3f2';x.fillRect(0,0,480,300);pgSun(410,60);x.fillStyle='#8cc3dc';x.fillRect(0,190,480,110);
     stroke(3,PAPER);wave(30,90,262,1);wave(380,440,280,2);ciIsland(240,220,1.25);tripPlane(110,70,.55,-.15,0);}}
 function openFly(){const g=document.getElementById('flygrid');g.innerHTML='';
-  DESTS.filter(d=>d.ok()).forEach(d=>{const b=document.createElement('div');b.className='dest';
-    const cv=document.createElement('canvas');cv.width=320;cv.height=200;drawPage(cv,()=>destPic(d.k));b.appendChild(cv);
-    const sp=document.createElement('span');sp.textContent=d.name;b.appendChild(sp);
-    b.addEventListener('click',e=>{e.stopPropagation();shut('fly');d.go();});g.appendChild(b);});
+  DESTS.forEach(d=>{const ok=d.ok(),b=document.createElement('div');b.className='dest';     // (v51) places not found yet show as a '?', so she can see there's more out there
+    const cv=document.createElement('canvas');cv.width=320;cv.height=200;
+    drawPage(cv,()=>{if(ok)destPic(d.k);else{x.fillStyle='#241f45';x.fillRect(0,0,480,300);for(let i=0;i<30;i++)fillCirc(rp(i*3+d.k.length)*480,rp(i*3+1)*300,1.6,i,'#f3ecd8');
+      fcirc(240,150,60,8001,'#7c7896',5);x.fillStyle='#f3ecd8';x.font='700 64px '+PF;x.textAlign='center';x.fillText('?',240,172);}});b.appendChild(cv);
+    if(!ok)b.style.opacity=.75;
+    const sp=document.createElement('span');sp.textContent=ok?(d.k==='hollow'&&LAIR.fresh?'✨ new! ':'')+d.name:'❓ somewhere new';b.appendChild(sp);
+    if(ok&&d.k==='hollow'&&LAIR.fresh)b.style.boxShadow='0 0 0 4px #e0b25e';
+    b.addEventListener('click',e=>{e.stopPropagation();if(!ok){tone(300,.1,'triangle',.03);sp.textContent=DHINT[d.k]||"we don't know the way yet!";say(P.x,P.y-130,DHINT[d.k]||"we don't know the way yet!");return;}shut('fly');d.go();});g.appendChild(b);});
   document.getElementById('fly').style.display='flex';started=true;tune([523,659,784],90,'triangle');}
 
 /* ======================= Clover Island ======================= */
@@ -5473,7 +5510,7 @@ function ciScene(camx,people){
   ciWheelDraw(nk);
   ciStage(nk);
   ciIceStand(nk);
-  if(people)tripPlane(CL.plane,gy-24,.95,0,0);
+  if(people&&!(TRIP&&TRIP.ph==='back'))tripPlane(CL.plane,gy-44,.95,0,0,0,1);
   if(nk>.01){x.fillStyle='rgba(20,24,60,'+(.32*nk)+')';x.fillRect(camx-W2-100,-400,TW+200,TH+800);}
   if(!people){x.restore();return;}
   /* bunnies */
@@ -5537,12 +5574,12 @@ function cloverDraw(){
       clouds();tripPlane(380,220+Math.sin(t*.06)*8,.85,0,1);
       egCaption(u<.3?'over the sea...':u<.7?'look! an island shaped like a clover!':'Clover Island!');}
     else{const u=(T.t-430)/220,e=ease(u),cx=camOf(T.gx);ciScene(cx,false);
-      tripPlane(-120+(CL.plane-cx+TW/2+120)*e,170+(CL.gy-24-170)*e,.95,.1*(1-e),1);
+      tripPlane(-120+(CL.plane-cx+TW/2+120)*e,170+(CL.gy-44-170)*e,.95,.1*(1-e),1,0,e>.6);
       if(T.t<450){x.save();x.globalAlpha=1-(T.t-430)/20;x.fillStyle=PAPER;x.fillRect(-900,-400,TW+1800,TH+800);x.restore();}
       egCaption('the bunnies are all coming to look!');}}
   else if(T.ph==='back'){
     if(T.t<150){const e=ease(T.t/150),cx=camOf(CL.plane);ciScene(cx,false);
-      tripPlane(CL.plane-cx+TW/2+e*700,CL.gy-24-e*380,.95,-.3*Math.min(1,T.t/30),1);egCaption('bye bye, Clover Island!');}
+      tripPlane(CL.plane-cx+TW/2+e*700,CL.gy-44-e*380,.95,-.3*Math.min(1,T.t/30),1);egCaption('bye bye, Clover Island!');}
     else{const u=(T.t-150)/150;daySky();x.save();x.globalAlpha=ease(u);tripSky('#1b2340','#2d3657');tripStars(T.t*2);x.restore();
       clouds();tripPlane(400,230+Math.sin(t*.06)*8,.85,0,1);egCaption('home again!');}}
   else{
@@ -6199,7 +6236,7 @@ function dvScene(camx,people){
   if(people){
     drawGiraffe(T.noodle.x,gy,{s:.62,face:T.noodle.face,walk:T.noodle.walk,move:.4});
     if(!T.G.ride)drawGiraffe(T.spots.x,gy,{s:.9,face:T.spots.face,walk:T.spots.walk,saddle:1,munch:1,move:0});}
-  if(people){if(SP)magicBook(DV.plane,gy);else tripPlane(DV.plane,gy-24,.95,0,0);}               // parked: only once we've landed
+  if(people){if(SP)magicBook(DV.plane,gy);else if(!(TRIP&&TRIP.ph==='back'))tripPlane(DV.plane,gy-44,.95,0,0,0,1);}               // parked: only once we've landed
   if(people){
     T.vd.forEach(v=>{const p=dvDuckPos(v),k=DK[v.id],j=v.jump>0?Math.abs(Math.sin(v.jump*.105))*40:0;
       if(v.id==='bubbles'){if(SP){drawGhost(p.x,p.y+8,.72,{face:1});return;}drawDuck(p.x,p.y,Object.assign({},k,{rot:-1.25,air:1}));return;}
@@ -6261,12 +6298,12 @@ function dvDraw(){if(TRIP.spooky&&TRIP.ph!=='walk'){spSwirl();return;}
       clouds();tripPlane(380,220+Math.sin(t*.06)*8,.85,0,1);
       egCaption(u<.3?'over the sea...':u<.7?'look! a pirate flag!':'Duck Village!');}
     else{const u=(T.t-430)/220,e=ease(u),cx=camOf(T.G.x);dvScene(cx,false);
-      tripPlane(-120+(DV.plane-cx+TW/2+120)*e,100+(DV.gy-24-100)*e,.95,.1*(1-e),1);
+      tripPlane(-120+(DV.plane-cx+TW/2+120)*e,100+(DV.gy-44-100)*e,.95,.1*(1-e),1,0,e>.6);
       if(T.t<450){x.save();x.globalAlpha=1-(T.t-430)/20;x.fillStyle=PAPER;x.fillRect(-900,-400,TW+1800,TH+800);x.restore();}
       egCaption('the ducks are all hopping over to look!');}}
   else if(T.ph==='back'){
     if(T.t<150){const e=ease(T.t/150),cx=camOf(DV.plane);dvScene(cx,false);
-      tripPlane(DV.plane-cx+TW/2+e*700,DV.gy-24-e*420,.95,-.3*Math.min(1,T.t/30),1);egCaption('bye bye, Duck Village!');}
+      tripPlane(DV.plane-cx+TW/2+e*700,DV.gy-44-e*420,.95,-.3*Math.min(1,T.t/30),1);egCaption('bye bye, Duck Village!');}
     else{const u=(T.t-150)/150;daySky();x.save();x.globalAlpha=ease(u);tripSky('#1b2340','#2d3657');tripStars(T.t*2);x.restore();
       clouds();tripPlane(400,230+Math.sin(t*.06)*8,.85,0,1);egCaption('home again!');}}
   else{
@@ -10656,7 +10693,7 @@ function drawHen(cx,by,o){o=o||{};const s=o.s||1,f=o.face||1,col=o.col||'#f6f1e6
   if(o.peck){x.restore();return;}x.restore();}
 function drawHorse(cx,gy,o){o=o||{};const s=o.s||1,f=o.face||1,g=o.gal||0,mv=o.move||0,BR='#b07a4f',DKB='#5a3a28';x.save();x.translate(cx,gy);x.scale(f*s,s);
   if(o.shadow!==false&&!o.nosh){x.save();x.globalAlpha=.18;x.fillStyle=INK;x.beginPath();x.ellipse(0,(o.hy||0),80,9,0,0,7);x.fill();x.restore();}
-  const leg=(lx,ph)=>{const a=mv?Math.sin(g+ph)*.55:0;x.save();x.translate(lx,-78);x.rotate(a);stroke(11,BR);x.beginPath();x.moveTo(0,0);x.lineTo(0,62);x.stroke();
+  const leg=(lx,ph)=>{const a=mv?Math.sin(g+ph)*.55:0;x.save();x.translate(lx,-72);   /* (v51) hooves on the ground (they floated 4px) */x.rotate(a);stroke(11,BR);x.beginPath();x.moveTo(0,0);x.lineTo(0,62);x.stroke();
     stroke(3.5);x.beginPath();x.moveTo(-6,0);x.lineTo(-6,62);x.moveTo(6,0);x.lineTo(6,62);x.stroke();x.fillStyle=DKB;x.fillRect(-7,62,14,12);stroke(3);x.strokeRect(-7,62,14,12);x.restore();};
   leg(-44,Math.PI);leg(40,0);                                                                    // far legs first
   x.save();x.translate(-64,-104);x.rotate(.5+(mv?Math.sin(g*.5)*.15:Math.sin(t*.05)*.12));x.fillStyle=DKB;x.beginPath();x.moveTo(0,0);x.quadraticCurveTo(-22,22,-14,58);x.quadraticCurveTo(-2,36,8,4);x.closePath();x.fill();stroke(3.5);x.stroke();x.restore();   // tail
@@ -11341,8 +11378,8 @@ FEATURE('jobs',{tick:jbTick});
    telescope. it shows the places the plane goes: Bolt's planet (with Twinkle beside it at night, and the little robots
    waving if you look long enough), Clover Island, the pyramids, Duck Village. a place she hasn't flown to yet is a
    "?" far away. the trip board in the cabin gets a postcard for every place she has been. */
-const PCARDS=['egypt','space','clover','ducks'];
-const visited=k=>!!({egypt:found.egypt,space:found.space,clover:found.cloverisland,ducks:found.duckvillage}[k]);
+const PCARDS=['egypt','space','clover','ducks','hollow'];
+const visited=k=>!!({egypt:found.egypt,space:found.space,clover:found.cloverisland,ducks:found.duckvillage,hollow:found.hollowvisit}[k]);
 const PCV={};
 function postcard(k){let cv=PCV[k];if(cv)return cv;cv=PCV[k]=document.createElement('canvas');cv.width=240;cv.height=150;
   tripPlane.off=1;try{drawPage(cv,()=>destPic(k));}finally{tripPlane.off=0;}return cv;}
@@ -11358,12 +11395,14 @@ const SCOPEFINDS=[
   {k:'twin',x:930,y:360,r:80,say:()=>'that plane looks just like ours...'},
   {k:'sat',x:1900,y:540,r:80,say:()=>"a sleepy old robot. it's been up here a long, long time."},
   {k:'pyr',x:340,y:SHOR-70,r:110,say:()=>found.egypt?'the pyramids! I think Pharaoh Fluff is napping.':'pointy buildings, far, far away...'},
-  {k:'towers',x:1500,y:SHOR-120,r:160,say:()=>'tall glass towers, all covered in plants. who lived there?'},
-  {k:'bite',x:2250,y:SHOR-10,r:110,say:()=>'huh. it looks like something took a bite out of that hill.'}];
+  {k:'towers',x:1480,y:SHOR-180,r:170,say:()=>night||dark()?"one window is lit... somebody's home!":'tall glass towers, all covered in plants. who lived there?'},
+  {k:'moon',x:1220,y:150,r:70,say:()=>'the moon! it looks so close from up here.'},
+  {k:'bite',x:2250,y:SHOR-30,r:110,say:()=>{const was=LAIR.known;LAIR.known=1;if(!was)LAIR.fresh=1;return was?'the round hollow, with the round door at the bottom...':"a round hollow... and something round and shiny at the bottom! let's fly there!";}}];
 function scopeOpen(){SCOPE.on=1;SCOPE.t=0;SCOPE.said={};SCOPE.msg=null;SCOPE.vx=SCOPE.vy=0;
   if(night||dark()){SCOPE.cx=1950;SCOPE.cy=320;}else{SCOPE.cx=1300;SCOPE.cy=560;}
   slide(300,900,.4,'sine',.02);mark('scope');}
-function scopeShut(){SCOPE.on=0;tone(500,.06,'triangle',.02);}
+function scopeShut(){SCOPE.on=0;tone(500,.06,'triangle',.02);
+  if(LAIR.fresh===1){LAIR.fresh=2;setTimeout(()=>say(P.x,P.y-150,"let's fly to the round hollow! the trip board downstairs knows the way!"),400);}}   // (v51) say where to go next
 function scopeTick(){if(!SCOPE.on)return;SCOPE.t++;if(SCOPE.msgT>0)SCOPE.msgT--;
   if(Math.abs(P.y-PLANE.top)>8||Math.abs(P.x-PSCOPE)>80){scopeShut();return;}
   const tx=(key.right?1:0)-(key.left?1:0),ty=(key.down?1:0)-(key.up?1:0);SCOPE.vx=tx*8;SCOPE.vy=ty*8;          // steady speed
@@ -11372,9 +11411,13 @@ function scopeTick(){if(!SCOPE.on)return;SCOPE.t++;if(SCOPE.msgT>0)SCOPE.msgT--;
   if((key.left||key.right||key.up||key.down)&&t%9===0)tone(1900,.012,'square',.004);           // a little click as it turns
   const sh=SCOPE.t>25&&(actEdge||grabEdge);
   SCOPE.keys=[key.left,key.right,key.up,key.down];key.left=key.right=key.up=key.down=0;actEdge=grabEdge=upEdge=downEdge=false;if(sh){scopeShut();return;}
-  if(SCOPE.t>30)for(const f of SCOPEFINDS){if(SCOPE.said[f.k])continue;if(Math.hypot(f.x-SCOPE.cx,f.y-SCOPE.cy)<Math.max(70,f.r*.6)){SCOPE.said[f.k]=1;SCOPE.msg=f.say();SCOPE.msgT=240;tone(880,.08,'triangle',.02);break;}}}
+  if(SCOPE.t>30)for(const f of SCOPEFINDS){if(SCOPE.said[f.k])continue;if(Math.hypot(f.x-SCOPE.cx,f.y-SCOPE.cy)<Math.max(70,f.r*.6)){SCOPE.said[f.k]=1;SCOPE.msg=f.say();SCOPE.msgT=600;tone(880,.08,'triangle',.02);break;}}}
 addEventListener('pointerdown',e=>{if(SCOPE.on&&SCOPE.t>25&&!(e.target&&e.target.closest&&e.target.closest('#pad,#btns')))scopeShut();},true);
 const SCV={cv:null,nt:null},SCK=1.2,SCM=320;           // SCM: extra picture all round, so the edge can never show
+const SCTW=[[3,1420],[1,640]];
+function scopeTowers(nt,still){SCTW.forEach(([k,X0])=>{let px=X0;for(let m=0;m<TCLUST[k][1];m++){const T=towerSpec(k,m);if(m)px+=T.gap*1.1;
+  if(still)drawTower(k,m,px,SHOR-25,nt,1.1,1);else if(nt&&k===LITK&&m===LITM){x.save();x.translate(px,SHOR-25);x.rotate(T.tilt);x.scale(1.1,1.1);towerPerson(T);x.restore();}}});}
+const hyS=X=>SHOR-30-45*(Math.sin(X*.006)*.5+Math.sin(X*.017+1)*.3+.5);
 function scopeStatic(nt){                          // the parts that don't move, drawn once into a big picture (so turning the telescope is smooth)
   const cv=SCV.cv||document.createElement('canvas');cv.width=(SPW+SCM*2)*SCK;cv.height=(SPH+SCM*2)*SCK;SCV.cv=cv;SCV.nt=nt;const old=x;x=cv.getContext('2d');x.setTransform(1,0,0,1,0,0);x.scale(SCK,SCK);x.translate(SCM,SCM);
   try{
@@ -11383,19 +11426,17 @@ function scopeStatic(nt){                          // the parts that don't move,
   ringed(720,180,34);moon(1220,150,60);
   const hy=X=>SHOR-30-45*(Math.sin(X*.006)*.5+Math.sin(X*.017+1)*.3+.5);
   x.beginPath();x.moveTo(-SCM,SPH+SCM);for(let X=-SCM;X<=SPW+SCM;X+=30)x.lineTo(X,SHOR-70-40*(Math.sin(X*.004+2)*.5+.5));x.lineTo(SPW+SCM,SPH+SCM);x.closePath();x.fillStyle=nt?'#3b4a55':'#cfdfc9';x.fill();
-  [[1380,230,44,-.04],[1450,300,52,.03],[1530,190,40,.06],[1640,260,48,-.02]].forEach(([tx,h,w,tl],i)=>{x.save();x.translate(tx,SHOR-20);x.rotate(tl);
-    x.fillStyle=nt?'#56677e':'#a7b6c6';x.fillRect(-w/2,-h,w,h);x.fillStyle=nt?'#4d5b76':'#c3d2df';for(let y=-14;y>-h;y-=14)for(let c=-w/2+5;c<w/2-6;c+=10)if(rp(i*97+y*3+c)>.2)x.fillRect(c,y,5,7);
-    stroke(2.5);x.strokeRect(-w/2,-h,w,h);
-    x.fillStyle='#86a873';x.beginPath();x.moveTo(-w/2,0);for(let c=-w/2;c<=w/2;c+=6)x.lineTo(c,-h*.35*(.6+.4*Math.sin(c*.3+i)));x.lineTo(w/2,0);x.closePath();x.fill();
-    stroke(3,'#6fa05e');for(let v=0;v<3;v++){const vx=-w/2+6+v*(w-12)/2;x.beginPath();x.moveTo(vx,-h);for(let y=0;y<h*.4*(.5+rp(i*7+v)*.5);y+=8)x.lineTo(vx+Math.sin(y*.15+v)*2,-h+y);x.stroke();}
-    x.fillStyle='#9cc184';for(let j=0;j<4;j++){x.beginPath();x.arc(-w/2+j*w/3,-h-2+rp(i*5+j)*6,7+rp(i*5+j+1)*5,0,7);x.fill();}x.restore();});
-  x.save();x.beginPath();x.rect(-SCM,-SCM,SPW+SCM*2,SPH+SCM*2);x.moveTo(2250+70,SHOR-10);x.arc(2250,SHOR-10,70,0,Math.PI*2,true);x.clip('evenodd');
-  x.beginPath();x.moveTo(-SCM,SPH+SCM);for(let X=-SCM;X<=SPW+SCM;X+=20)x.lineTo(X,hy(X));x.lineTo(SPW+SCM,SPH+SCM);x.closePath();x.fillStyle=nt?'#34473f':'#b5cfa6';x.fill();stroke(3);x.stroke();x.restore();
-  stroke(3);x.beginPath();x.arc(2250,SHOR-10,70,0,Math.PI);x.stroke();
+  scopeTowers(nt,1);                                // the same towers as behind the street (v51), bigger because the telescope is close
+  {const bx=2250,br=90,hb=X=>{let h=hy(X);const d=X-bx;if(Math.abs(d)<br){const by=hy(bx)+70*Math.sqrt(1-(d/br)*(d/br));if(by>h)h=by;}return h;};   // the round hollow: a bowl in the hill
+  x.beginPath();x.moveTo(-SCM,SPH+SCM);for(let X=-SCM;X<=SPW+SCM;X+=10)x.lineTo(X,hb(X));x.lineTo(SPW+SCM,SPH+SCM);x.closePath();x.fillStyle=nt?'#34473f':'#b5cfa6';x.fill();stroke(3);x.stroke();
+  const by=hy(bx);x.save();x.beginPath();x.moveTo(-SCM,SPH+SCM);for(let X=-SCM;X<=SPW+SCM;X+=10)x.lineTo(X,hb(X));x.lineTo(SPW+SCM,SPH+SCM);x.closePath();x.clip();
+  x.fillStyle=nt?'rgba(0,0,0,.2)':'#a5c095';x.beginPath();x.ellipse(bx,by,br,40,0,0,Math.PI);x.fill();x.restore();
+  fcirc(bx,by+62,12,15311,nt?'#56677e':'#a7b6c6',3);x.fillStyle='#14182a';x.fillRect(bx+1,by+52,3,10);}
   egPyramid(300,hy(300)+8,60,8131);egPyramid(390,hy(390)+8,40,8133);
   }finally{x=old;}}
 function scopeScene(){const nt=!!(night||dark());if(!SCV.cv||SCV.nt!==nt)scopeStatic(nt);
-  x.drawImage(SCV.cv,-SCM,-SCM,SPW+SCM*2,SPH+SCM*2);
+  x.drawImage(SCV.cv,-SCM,-SCM,SPW+SCM*2,SPH+SCM*2);if(nt)scopeTowers(nt,0);
+  if((t%120)<10){x.save();x.globalAlpha=1-(t%120)/10;fillCirc(2250+4,hyS(2250)+58,5,15313,'#fffbe8');x.restore();}   // a glint, down in the hollow
   robotPlanet(2080,250,120,SCOPE.said.robot&&SCOPE.t%400>40);
   if(nt)twinkleStar(2260,120,16);
   x.save();x.translate(420,420);x.rotate(Math.sin(t*.01)*.2);x.save();x.globalAlpha=.25+Math.sin(t*.04)*.1;fillCirc(0,0,70,8103,'#f7d682');x.restore();roundDoor(0,0,42,.3,8105);x.restore();
@@ -11418,17 +11459,266 @@ function scopeDraw(){if(!SCOPE.on)return;if(SCOPE.keys){[key.left,key.right,key.
   x.restore();}
 FEATURE('lookout',{
   things:[{id:'scope',x:PSCOPE,y:PLANE.top,label:'look through the telescope',key:1,by:-170},
-    {id:'tripboard',x:4328,y:PLANE.floor,label:'look at my postcards'}],
+    {id:'tripboard',x:4328,y:PLANE.floor,label:'where next?',key:1,lbl:()=>flying?'fly home':LAIR.fresh?'where next? ✨ somewhere new!':'where next?'}],
   labels:{scope:'looked through the telescope',tripboard:'looked at my postcards'},
   do(th){
     if(th.id==='scope'){if(!SCOPE.on)scopeOpen();return true;}
-    if(th.id==='tripboard'){const n=PCARDS.filter(visited).length;
-      say(P.x,P.y-130,n===0?'no postcards yet... where shall we fly first?':n===PCARDS.length?'every single place! what a lot of flying.':n===1?'one postcard! where next?':n+' postcards! where next?');tone(700,.06,'triangle',.02);mark('tripboard');return true;}
+    if(th.id==='tripboard'){mark('tripboard');                                  // (v51) the board is where you choose: somewhere new, or home
+      if(flying){flying=false;say(P.x,P.y-120,'home we go!');puff(P.x,P.y-70,10);beep(520,.35,'sawtooth');return true;}
+      openFly();return true;}
     return false;},
   tick(){scopeTick();
     if(t%60===7)ITEMS.forEach((it,i)=>{if(P.held===i||followers.indexOf(it)>=0)return;          // (v51) things left in the old, longer plane drop to the ground
       if(Math.abs(it.y-PLANE.floor)<3&&(it.x<PLANE.x0+30||it.x>PLANE.x1-60))it.y=GY;});},
   drawScreen:scopeDraw});
+
+/* ======================= the round hollow: Wobble's secret lair (v51) ======================= */
+/* Papa: looking at the round hollow in the plane's telescope unlocks a new place to fly. it's a mystery for now.
+   she lands at the bottom of the bowl, in front of a big round door half sunk in the grass, open a crack. inside it's
+   very old and very quiet: a long hall where round lights wake up as she passes, a hall of huge still machines with a
+   big glass eye that follows her, and a round room with a great sealed door. then: crunch... crunch... munch. a touch
+   scary. it's Wobble, having his snack. he found the place a couple of days ago bouncing on the hill. nothing in here
+   is set up for anything, it's just ancient machinery. a proper story can come later.
+   two places: 'hollow' (outside, in the bowl) and 'lair' (inside). LAIR.known = seen in the telescope, LAIR.met = found Wobble. */
+const HO={x0:48400,x1:49900},LR={x0:50400,x1:54100},LRA=51700,LRB=52900;      // lair rooms: long hall | machine hall | round chamber
+const LSW=53570,LDOOR=HO.x1-260,LEYE={x:52300,y:GY-370},LBIG=53330,LSEAL=53880;
+const LAIR={known:0,met:0,ev:0,T:0,lamps:{},flash:0,wheel:0,wob:{x:53170,vis:0,hop:0,munch:0},drips:[]};
+const LLAMPS=[];for(let lx=LR.x0+260;lx<LR.x1-120;lx+=240)if(lx<LRA-60||lx>LRB+60)LLAMPS.push(lx);
+function hollowDrawOut(cam){const L=cam.x-VW/2-60,R2=cam.x+VW/2+60,nt=dark();
+  drawSky(cam);
+  /* the sides of the bowl rise all round: smooth short grass, a ring of pale flowers along the top */
+  const g=nt?'#3e5a46':'#a9cf86',g2=nt?'#35503d':'#98c278';
+  x.fillStyle=g2;x.beginPath();x.moveTo(L,GY);for(let X=L;X<=R2+20;X+=20){const u=(X-HO.x0)/(HO.x1-HO.x0);x.lineTo(X,GY-150-Math.pow(Math.abs(u-.5)*2,2.2)*330);}x.lineTo(R2+20,GY);x.closePath();x.fill();
+  stroke(3,'rgba(43,43,43,.35)');x.beginPath();for(let X=L;X<=R2+20;X+=20){const u=(X-HO.x0)/(HO.x1-HO.x0),y=GY-150-Math.pow(Math.abs(u-.5)*2,2.2)*330;X===L?x.moveTo(X,y):x.lineTo(X,y);}x.stroke();
+  for(let X=Math.floor(L/46)*46;X<R2;X+=46){const u=(X-HO.x0)/(HO.x1-HO.x0),y=GY-150-Math.pow(Math.abs(u-.5)*2,2.2)*330;fillCirc(X,y-4,4,X,nt?'#c9c3d8':'#f7f0f6');fillCirc(X,y-4,1.5,X+1,MUSTARD);}
+  x.fillStyle=g;x.fillRect(L,GY-60,R2-L,70);x.fillStyle=nt?'#7a6650':'#c9ae84';x.fillRect(L,GY+4,R2-L,800);stroke(5);rline(L,GY+4,R2,GY+4,15001,2.5);
+  /* the plane, parked */
+  if(LAIR.leave){const u=Math.min(1,LAIR.leave/150),e=u*u;tripPlane(HO.x0+260+e*1100,GY-85-e*620,1.8,-.25*Math.min(1,LAIR.leave/30),1,0,u<.15);}   // (v51) taking off, like every other place
+  else tripPlane(HO.x0+260,GY-85,1.8,0,0,0,1);
+  /* little duck footprints down to the door */
+  stroke(2.5,'rgba(43,43,43,.35)');for(let i=0;i<9;i++){const fx=LDOOR-330+i*34,fy=GY-6+(i%2)*6;x.beginPath();x.moveTo(fx-5,fy-4);x.lineTo(fx,fy);x.lineTo(fx+5,fy-4);x.moveTo(fx,fy);x.lineTo(fx,fy-6);x.stroke();}
+  /* the big round door, half sunk in the grass, open a crack */
+  x.save();x.beginPath();x.rect(LDOOR-260,GY-400,520,404);x.clip();
+  fcirc(LDOOR,GY+30,190,15003,nt?'#56677e':'#a7b6c6',7);fcirc(LDOOR,GY+30,150,15005,nt?'#3d4a63':'#8d9cad',5);
+  for(let i=0;i<12;i++){const a=Math.PI+i*Math.PI/11;fcirc(LDOOR+Math.cos(a)*170,GY+30+Math.sin(a)*170,7,15007+i,'#6f8f7f',2.5);}
+  x.fillStyle='#14182a';x.beginPath();x.moveTo(LDOOR+6,GY+4);x.lineTo(LDOOR+6,GY-118);x.lineTo(LDOOR+26,GY-112);x.lineTo(LDOOR+26,GY+4);x.closePath();x.fill();      // the crack, dark inside
+  x.save();x.globalAlpha=.25+Math.sin(t*.05)*.1;x.fillStyle='#f7d682';x.fillRect(LDOOR+12,GY-110,8,110);x.restore();
+  glyphs(LDOOR-90,GY-60,4,15031);x.restore();
+  fbox(LDOOR-200,GY-30,60,26,15033,'#86a873',3);fbox(LDOOR+150,GY-24,70,22,15035,'#86a873',3);
+  if(Math.abs(P.x-LDOOR)<300&&t%90===0)tone(60,.8,'sine',.02);}                     // the hum
+function lairLampGlow(lx){if(LAIR.lit)return 1;const s=LAIR.lamps[lx];if(s==null)return 0;const a=t-s;return a<20?a/20:a<600?1:Math.max(0,1-(a-600)/200);}
+function drawGear(cx,cy,r,rot,sd,col){x.save();x.translate(cx,cy);x.rotate(rot);x.fillStyle=col;const n=Math.round(r/11);
+  x.beginPath();for(let i=0;i<n*2;i++){const a=i*Math.PI/n,rr=i%2?r:r*.86;x.lineTo(Math.cos(a)*rr,Math.sin(a)*rr);}x.closePath();x.fill();stroke(5);x.stroke();
+  fcirc(0,0,r*.3,sd,'#4d6a60',4);for(let i=0;i<4;i++){const a=i*Math.PI/2+.4;stroke(4,'rgba(43,43,43,.5)');rline(Math.cos(a)*r*.32,Math.sin(a)*r*.32,Math.cos(a)*r*.7,Math.sin(a)*r*.7,sd+i,0);}x.restore();}
+function lairDraw(cam){const L=cam.x-VW/2-60,R2=cam.x+VW/2+60,top=GY-460;
+  x.fillStyle='#5a6678';x.fillRect(L,top-400,R2-L,1400);
+  for(let bx=Math.floor(L/120)*120;bx<R2;bx+=120)for(let by=top;by<GY;by+=60){stroke(2,'rgba(43,43,43,.18)');x.strokeRect(bx+((by/60)%2)*60,by,120,60);}   // big old stone blocks
+  x.fillStyle='#464f60';x.fillRect(L,GY+4,R2-L,600);stroke(6);rline(L,GY+4,R2,GY+4,15101,2.5);rline(L,top,R2,top,15103,2.5);
+  /* room 1: the long hall. carvings: the old writing, and round circles like the hollow */
+  for(let cx=LR.x0+200;cx<LRA;cx+=380){stroke(3,'rgba(43,43,43,.35)');x.beginPath();x.arc(cx,GY-260,70,0,7);x.stroke();x.beginPath();x.arc(cx,GY-260,46,0,7);x.stroke();glyphs(cx+110,GY-300,3,15111+cx);}
+  LLAMPS.forEach(lx=>{const gl=Math.max(lairLampGlow(lx),LAIR.flash>0?1:0);fcirc(lx,GY-330,16,15121+lx,gl>0?'#f7d682':'#3c4452',4);
+    if(gl>0){x.save();x.globalAlpha=gl*.25;fillCirc(lx,GY-330,60,15123+lx,'#f7d682');x.restore();}});
+  LAIR.drips.forEach(d=>{fillCirc(d.x,d.y,3,15131,'#9fc3d8');});
+  /* room 2: the machine hall. gears taller than Gaby, half sunk; pipes up into the dark; the big glass eye */
+  stroke(8);rline(LRA,top,LRA,GY-200,15141,2);rline(LRB,top,LRB,GY-200,15143,2);
+  [51830,51870,52480,52780,52820].forEach((px,i)=>{x.fillStyle='#6f8f7f';x.fillRect(px-9,top,18,GY-top-(i%2?160:230));stroke(4);x.strokeRect(px-9,top,18,GY-top-(i%2?160:230));
+    for(let y=top+40;y<GY-240;y+=90)fbox(px-13,y,26,12,15161+i+y,'#86a091',3);});
+  {const e=LEYE,dx=Math.max(-1,Math.min(1,(P.x-e.x)/500)),dy=Math.max(-1,Math.min(1,(P.y-120-e.y)/400));
+    fcirc(e.x,e.y,62,15171,'#5f7d70',7);fcirc(e.x,e.y,46,15173,'#bcd6e0',4);
+    x.save();x.globalAlpha=.6;fillCirc(e.x+dx*18,e.y+dy*14,22,15175,'#2c3a4a');x.restore();fillCirc(e.x+dx*20,e.y+dy*16,11,15177,'#14182a');fillCirc(e.x+dx*20-4,e.y+dy*16-5,3.5,15179,'#f3ecd8');}
+  fbox(52120,GY-150,40,90,15181,'#7f8b98',4);stroke(7);rline(52140,GY-150,52140+(LAIR.lever>0?26:-20),GY-210,15183,1);fcirc(52140+(LAIR.lever>0?26:-20),GY-214,10,15185,TOMATO,3);   // the lever
+  x.save();x.translate(52420,GY-120);x.rotate(LAIR.wheelA||0);stroke(7,'#a8774f');x.beginPath();x.arc(0,0,40,0,7);x.stroke();for(let i=0;i<4;i++){const a=i*Math.PI/2;rline(0,0,Math.cos(a)*40,Math.sin(a)*40,15191+i,0);}x.restore();stroke(5.5,INK);
+  /* room 3: the round chamber. a dome, the biggest machine (someone is behind it), and the great sealed door */
+  stroke(8);x.beginPath();x.ellipse((LRB+LR.x1)/2,GY-200,(LR.x1-LRB)/2,320,0,Math.PI,0);x.stroke();
+  fbox(LBIG-120,GY-300,240,300,15201,'#5f7d70',6);drawGear(LBIG,GY-300,90,t*.001,15203,'#6f8f7f');for(let i=0;i<4;i++)fillCirc(LBIG-80+i*52,GY-200,9,15205+i,((t/30|0)+i)%7===0?'#f7d682':'#2c3a4a');
+  fbox(LSW-26,GY-250,52,110,15261,'#7f8b98',5);stroke(8);rline(LSW,GY-195,LSW+(LAIR.lit?22:-22),GY-(LAIR.lit?240:150),15263,1);fcirc(LSW+(LAIR.lit?22:-22),GY-(LAIR.lit?244:146),11,15265,LAIR.lit?'#f7d682':TOMATO,3);   // the big switch
+  {const s=LSEAL,on=LAIR.seal>0;fcirc(s,GY-180,180,15211,'#56677e',7);fcirc(s,GY-180,140,15213,on?'#6f7f98':'#3d4a63',5);
+    for(let i=0;i<12;i++){const a=i*Math.PI/6;fcirc(s+Math.cos(a)*160,GY-180+Math.sin(a)*160,8,15215+i,on&&((t/6|0)%12)===i?'#f7d682':'#6f8f7f',2.5);}
+    glyphs(s-50,GY-190,4,15231);}
+  stroke(5);fbox(LR.x0+40,GY-200,90,200,15241,'#2c3346',5);                        // the way back out (light from outside)
+  x.save();x.globalAlpha=.35;x.fillStyle='#f7d682';x.fillRect(LR.x0+50,GY-190,70,190);x.restore();
+  /* Wobble, when he's out */
+  const W=LAIR.wob;if(W.vis&&!CAST.wobble){const hy=W.hop>0?Math.sin(W.hop/20*Math.PI)*26:0;drawDuck(W.x,GY-hy,Object.assign({},DK.wobble,{face:P.x<W.x?-1:1,air:hy>4}));
+    }}
+const LGEARS=[[51950,GY+44,112,.0015],[52290,GY+50,96,-.002],[52610,GY+44,106,.0012]];
+function lairFront(cam){                           // (v51) the big gears are in front: Gaby and her friends walk behind them, her head pokes out over the top
+  LGEARS.forEach(([gx,gy,r,sp],i)=>{if(Math.abs(gx-cam.x)<VW/2+r)drawGear(gx,gy,r,t*sp*(LAIR.wheel>0?6:1),15151+i,i%2?'#6f8f7f':'#5f7d70');});}
+function lairDark(cam){if(zid()!=='lair')return;lairFront(cam);     // gears first (in front of Gaby and her friends), then the dark
+                                   // the dark: one soft circle of light round Gaby, plus the lamps she's woken
+  const k=.5,VWk=Math.ceil(VW*k),VHk=Math.ceil(VH*k);let c=lairDark.cv;if(!c||c.width!==VWk||c.height!==VHk){c=lairDark.cv=document.createElement('canvas');c.width=VWk;c.height=VHk;}
+  const g=c.getContext('2d'),ox=cam.x-VW/2,oy=cam.y-VH/2;g.globalCompositeOperation='source-over';g.clearRect(0,0,VWk,VHk);
+  g.fillStyle=`rgba(10,13,26,${LAIR.flash>0||LAIR.lit?.22:.8})`;g.fillRect(0,0,VWk,VHk);g.globalCompositeOperation='destination-out';
+  const hole=(wx,wy,r,a)=>{const sx=(wx-ox)*k,sy=(wy-oy)*k,gr=g.createRadialGradient(sx,sy,0,sx,sy,r*k);gr.addColorStop(0,`rgba(0,0,0,${a})`);gr.addColorStop(.6,`rgba(0,0,0,${a*.7})`);gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(sx-r*k,sy-r*k,r*2*k,r*2*k);};
+  hole(P.x,P.y-90,300,1);LLAMPS.forEach(lx=>{const gl=lairLampGlow(lx);if(gl>0)hole(lx,GY-300,260,gl*.85);});hole(LR.x0+85,GY-100,240,.9);
+  if(LAIR.met)hole(LAIR.wob.x,GY-80,200,.6);
+  x.drawImage(c,ox,oy,VW,VH);}
+function lairTick(){const z=zid();
+  if(LAIR.leave&&++LAIR.leave>170){LAIR.leave=0;goTo(PLANE.x0+600,PLANE.floor);say(P.x,P.y-130,'home again!');}
+  if(LAIR.flash>0)LAIR.flash--;if(LAIR.lever>0)LAIR.lever--;if(LAIR.seal>0)LAIR.seal--;if(LAIR.wheel>0){LAIR.wheel--;LAIR.wheelA=(LAIR.wheelA||0)+.08;}
+  if(LAIR.wob.hop>0)LAIR.wob.hop--;if(LAIR.wob.munch>0)LAIR.wob.munch--;
+  if(z!=='lair'){return;}
+  for(const lx of LLAMPS)if(Math.abs(P.x-lx)<160&&(LAIR.lamps[lx]==null||t-LAIR.lamps[lx]>700)){LAIR.lamps[lx]=t;tone(880+lx%5*60,.25,'sine',.012);}   // they wake up as she passes
+  if(Math.random()<.004){LAIR.drips.push({x:LR.x0+200+Math.random()*(LRA-LR.x0-300),y:GY-450,vy:0});}
+  LAIR.drips=LAIR.drips.filter(d=>{d.vy+=.4;d.y+=d.vy;if(d.y>=GY){if(Math.abs(d.x-P.x)<VW*.6)tone(1500+Math.random()*300,.05,'sine',.02);return false;}return true;});
+  if(t%140===0&&Math.random()<.5)tone(70+Math.random()*20,.9,'sine',.012);                                   // the old machines, humming somewhere
+  if(!LAIR.met&&!CH.step&&chFree()&&!SCRIPT.busy&&P.x>LRB+60)chGo('lair_meet');}
+async function lairMeet(){if(zid()!=='lair')goTo(LRB+120,GY);P.face=1;cine(1);LAIR.wob.vis=0;
+  for(let i=0;i<4;i++){noiseCrunch();await frames(26);}
+  await line('gaby',"...what's that noise?");
+  noiseCrunch();await frames(30);noiseCrunch();await frames(40);
+  await line('gaby','h-hello?');
+  await frames(60);
+  await line('lairvoice','...hello?');
+  cast('wobble',{type:'duck',d:DK.wobble,x:LBIG-160,y:GY,zone:'lair',face:-1,pitch:760});puff(LBIG-160,GY-60,6);tone(760,.12,'triangle',.04);
+  await line('wobble','GABY?! you scared me!');
+  await line('gaby','Wobble?! what are you doing down here?');
+  await line('wobble','i found it two days ago! i was bouncing on the hill, SO high, and i saw the door.');
+  await line('wobble',"it's my secret lair. it's quiet, and there's no Nugget!");
+  await line('wobble','and watch THIS!');
+  {const A=CAST.wobble;A.face=1;while(A.x<LSW-40){A.x+=4;A.walk=(A.walk||0)+.3;await frames(1);}}
+  LAIR.lit=1;LAIR.flash=30;crunch(.3,.05);slide(120,520,1.2,'sine',.04);await frames(50);
+  await line('gaby','whoa... it goes on and on!');
+  {const A=CAST.wobble;A.face=-1;while(A.x>LBIG-160){A.x-=4;A.walk=(A.walk||0)+.3;await frames(1);}}
+  await line('wobble',"i'm still working out how to open the big round door. i think the old writing tells you how!");
+  await line('gaby','we can figure it out together!');
+  await line('wobble','yes! but first... want a cracker?');
+  await line('gaby','yes please!');
+  lairDone();}
+function lairDone(){CH.step=null;CH.beacon=null;cine(0);SCRIPT.want=null;const A=CAST.wobble;LAIR.wob.x=A?A.x:LBIG-160;uncast('wobble');
+  LAIR.met=1;LAIR.lit=1;LAIR.wob.vis=1;mark('wobblelair');meet('wobble');writeSave();}
+function noiseCrunch(){crunch(.07,.03);setTimeout(()=>crunch(.05,.02),90);}
+
+/* ======================= flying to the round hollow: the view out of the windscreen (v51) ======================= */
+/* Papa: a "mode 7" flight. the ground rushes toward you in stripes, the old towers slide past on both sides, the hills
+   sit on the horizon, and the round hollow grows bigger and bigger until the plane dips into it and lands. ~8 seconds,
+   tap to skip. drawn on its own, like the telescope (nothing else is drawn while it runs). */
+const F7={on:0,t:0,dur:500,done:null,mode:'hollow'};
+const F7OBJ=(()=>{const o=[];for(let i=0;i<26;i++){const side=i%2?1:-1;o.push({x:side*(300+rp(i*5)*1100),z:300+i*150+rp(i*5+1)*80,k:rp(i*5+2)<.3?'tower':'tree',s:rp(i*5+3)});}return o;})();
+const F7HOUSE=(()=>{const o=[];for(let i=0;i<22;i++){const side=i%2?1:-1;o.push({x:side*(220+rp(i*7+50)*500),z:200+i*110,c:['#d49a86','#9fb0c8','#c9a07a','#b49ac7','#8fb3a0'][i%5],w:rp(i*7+51)});}return o;})();
+const F7STAR=(()=>{const o=[];for(let i=0;i<90;i++)o.push({a:rp(i*3+300)*Math.PI*2,d:rp(i*3+301)});return o;})();
+const F7END=4300;
+const F7CAP={hollow:['here we go!','look, the old towers!','there it is... the round hollow!','hold on tight!'],
+  night:['up we go!','bye bye, town! night night!','look at all the stars!','whee!'],
+  space:['up, up...','through the clouds!',"WHOA! since when can our plane do THAT?","there's Bolt's planet!"],
+  egypt:['off we go!','so much sand...','the pyramids!','hello, Egypt!'],
+  clover:['off we go!','the sea! so sparkly!','there it is... Clover Island!','hold on tight!'],
+  ducks:['off we go! ARR!','the sea! so sparkly!','Duck Village, ahoy!','hold on tight!']};
+const F7LAND={egypt:{a:'#efd9a7',b:'#e6cd92',hill:'#e9cf9a'},clover:{a:'#8cc3dc',b:'#7fb8d3',hill:'#cfe3ea',sea:1},ducks:{a:'#8cc3dc',b:'#7fb8d3',hill:'#cfe3ea',sea:1}};
+function fly7Start(done,mode){F7.on=1;F7.t=0;F7.done=done;F7.mode=mode||'hollow';F7.dur=F7.mode==='space'?620:F7.mode==='night'?420:500;
+  slide(200,500,1.2,'sawtooth',.025);if(F7.mode==='space')stopMusic();}
+function fly7Tick(){if(!F7.on)return;F7.t++;const u=F7.t/F7.dur;
+  if(F7.t>20&&(actEdge||grabEdge)){F7.t=F7.dur;}
+  key.left=key.right=key.up=key.down=0;actEdge=grabEdge=upEdge=downEdge=false;
+  if(F7.mode==='space'&&F7.t===Math.round(F7.dur*.42))rocketRoar();
+  if(F7.t%40===0&&F7.t<F7.dur-60)tone(90+Math.sin(F7.t)*6,.5,'sawtooth',.008);
+  if(F7.t>=F7.dur){F7.on=0;const d=F7.done;F7.done=null;if(d)d();}}
+function f7Ground(W,H,hor,camY,camZ,f,nt,night,LD){for(let y=Math.ceil(hor);y<H+40;y+=3){const zr=camY*f/(y-hor+.5),wz=camZ+zr,band=Math.floor(wz/60)%2;
+    x.fillStyle=LD?(band?LD.a:LD.b):night?(band?'#2b3a33':'#263429'):nt?(band?'#34473f':'#2f4239'):(band?'#a9cf86':'#9cc47a');x.fillRect(-200,y,W+400,3);}}
+function fly7Draw(){const W=innerWidth,H=innerHeight,u=F7.t/F7.dur,e=u*u*(3-2*u),M=F7.mode,nt=dark()||M==='night';
+  const f=H*.9;let camZ,camY,hor,shake=0;
+  const LD=F7LAND[M];
+  if(M==='hollow'||LD){camZ=e*(F7END-260);camY=150-Math.max(0,(u-.75)/.25)*120;hor=H*(.42+Math.max(0,(u-.7)/.3)*.12);}
+  else if(M==='night'){camZ=u*2600;camY=60+Math.pow(u,2.2)*1100;hor=H*(.45+Math.min(.5,u*u*.9));}
+  else{camZ=u*3000;camY=60+Math.pow(Math.min(1,u/.45),2.4)*2600;hor=H*(.45+Math.min(.65,u*u*4));shake=u>.42&&u<.8?4:0;}
+  const bank=Math.sin(F7.t*.02)*.04*(1-u);
+  x.setTransform(DPR,0,0,DPR,0,0);x.save();x.translate(W/2+(Math.random()-.5)*shake,H/2+(Math.random()-.5)*shake);x.rotate(bank);x.translate(-W/2,-H/2);
+  /* the sky: day, night, or (on the way to Bolt) going dark into space */
+  const sp=M==='space'?Math.max(0,Math.min(1,(u-.3)/.2)):0;
+  const top=sp>0?lerpCol(nt?'#1b2340':'#9fc6ea','#0e1028',sp):nt?'#1b2340':'#9fc6ea',bot=sp>0?lerpCol(nt?'#3d4a6b':'#e4f0f8','#1b2042',sp):nt?'#3d4a6b':'#e4f0f8';
+  const g=x.createLinearGradient(0,0,0,Math.max(hor,H*.5));g.addColorStop(0,top);g.addColorStop(1,bot);x.fillStyle=g;x.fillRect(-200,-200,W+400,H+400);
+  if(nt||sp>0){x.save();x.globalAlpha=M==='night'?Math.min(1,.4+u):sp;for(let i=0;i<70;i++)fillCirc(rp(i*3+90)*W,rp(i*3+91)*H*.9,1.2+rp(i*3+92)*1.4,i,'#f3ecd8');x.restore();}
+  if(M!=='space'||u<.45){stroke(4,nt?'#8d94b8':PAPER);for(let i=0;i<5;i++){const cx=((i*331-F7.t*.6)%(W+300)+W+300)%(W+300)-150;cloud(cx,40+i*28+(M!=='hollow'?u*H*.3:0),14+i*3,8200+i);}}
+  if(hor<H+40){
+    x.fillStyle=LD?LD.hill:nt?'#3b4a55':'#cfdfc9';x.beginPath();x.moveTo(-200,hor+2);for(let X=-200;X<=W+200;X+=20)x.lineTo(X,hor-18-16*Math.sin(X*.01+1)-8*Math.sin(X*.031));x.lineTo(W+200,hor+2);x.fill();
+    f7Ground(W,H,hor,camY,camZ,f,nt,M==='night',LD);}
+  const proj=(wx,wz)=>{const zr=wz-camZ;if(zr<20)return null;const k=f/zr;return{x:W/2+wx*k,y:hor+camY*k,k};};
+  if(M==='hollow'){const p=proj(0,F7END);if(p){const r=420*p.k,ry=r*.32;
+      x.fillStyle=nt?'#24332c':'#86b36a';x.beginPath();x.ellipse(p.x,p.y,r,ry,0,0,7);x.fill();stroke(Math.max(2,4*p.k*3),'rgba(43,43,43,.5)');x.stroke();
+      x.fillStyle=nt?'#1d2a24':'#78a55e';x.beginPath();x.ellipse(p.x,p.y+ry*.15,r*.8,ry*.7,0,0,7);x.fill();
+      for(let i=0;i<24;i++){const a=i/24*Math.PI*2;fillCirc(p.x+Math.cos(a)*r,p.y+Math.sin(a)*ry,Math.min(7,Math.max(1,3*p.k*3)),8240+i,'#f7f0f6');}
+      fcirc(p.x,p.y+ry*.2,Math.min(90,Math.max(2,60*p.k)),8230,'#a7b6c6',Math.min(6,Math.max(1.5,3*p.k*3)));
+      if((F7.t%50)<8){x.save();x.globalAlpha=.9;fillCirc(p.x+4,p.y+ry*.1,Math.max(2,14*p.k),8232,'#fffbe8');x.restore();}}
+    F7OBJ.filter(o=>o.z>camZ+20).sort((a,b)=>b.z-a.z).forEach((o,i)=>{const p=proj(o.x,o.z);if(!p||p.x<-300||p.x>W+300)return;const s=p.k*2.2;
+      x.save();x.translate(p.x,p.y);x.scale(s,s);
+      if(o.k==='tower'){const tk=(o.s*5|0)%5,T=towerSpec(tk,0),cv=towerArt(tk,0,nt);x.drawImage(cv,-T.w/2-30,-T.h-40,T.w+60,T.h+70);}
+      else{stroke(5,'#7a5236');rline(0,0,0,-60,8250+i,1);fcirc(0,-80,34+o.s*14,8260+i,nt?'#3f5a48':'#7fb069',4);}
+      x.restore();});}
+  else if(LD){                                       // (v51) Egypt, Clover Island, Duck Village: sand or sea rushing by, and the place growing ahead
+    F7OBJ.filter(o=>o.z>camZ+20).sort((a,b)=>b.z-a.z).forEach((o,i)=>{const p=proj(o.x,o.z);if(!p||p.x<-300||p.x>W+300)return;const s=p.k*2.2;
+      x.save();x.translate(p.x,p.y);x.scale(s,s);
+      if(LD.sea){stroke(5,'rgba(255,255,255,.85)');x.beginPath();x.moveTo(-40,0);x.quadraticCurveTo(-20,-14,0,0);x.quadraticCurveTo(20,-14,40,0);x.stroke();}
+      else{stroke(6,'#8a6a3e');x.beginPath();x.moveTo(0,0);x.quadraticCurveTo(8,-50,0,-100);x.stroke();x.fillStyle='#7fb069';
+        for(let j=0;j<5;j++){x.save();x.translate(0,-100);x.rotate(-1.4+j*.7);x.beginPath();x.ellipse(28,0,30,9,0,0,7);x.fill();stroke(3);x.stroke();x.restore();}}
+      x.restore();});
+    const p=proj(0,F7END);if(p){const k=Math.min(4,p.k*2.4);
+      if(M==='egypt'){egPyramid(p.x-70*k,p.y,150*k,1);egPyramid(p.x+80*k,p.y,100*k,2);}
+      else if(M==='clover')ciIsland(p.x,p.y-20*k,1.3*k);
+      else dvIsland(p.x,p.y-20*k,1.3*k);}}
+  else if(hor<H+40){                                 // the town below: little houses with their windows lit, falling away as the plane climbs
+    F7HOUSE.filter(o=>o.z>camZ+20).sort((a,b)=>b.z-a.z).forEach((o,i)=>{const p=proj(o.x,o.z);if(!p||p.x<-300||p.x>W+300||p.y>H+100)return;const s=p.k*2;
+      x.save();x.translate(p.x,p.y);x.scale(s,s);x.fillStyle=o.c;x.fillRect(-40,-70,80,70);stroke(4);x.strokeRect(-40,-70,80,70);
+      x.fillStyle=nt?'#5a4a5a':'#a0786a';x.beginPath();x.moveTo(-48,-70);x.lineTo(0,-110);x.lineTo(48,-70);x.closePath();x.fill();x.stroke();
+      fbox(-26,-54,20,18,8300+i,nt?(o.w>.3?'#f3dca0':'#3d4a6b'):'#cfe3ea',3);fbox(6,-54,20,18,8320+i,nt?(o.w>.6?'#f3dca0':'#3d4a6b'):'#cfe3ea',3);x.restore();});}
+  if(M==='space'&&u>.16&&u<.5){const ca=Math.min(1,(u-.16)/.06)*Math.min(1,(.5-u)/.06);       // whooshing up through the clouds
+    for(let i=0;i<12;i++){const d=((F7.t*.007+rp(i*2+400))%1),a=rp(i*2+401)*Math.PI*2,r=d*d*Math.max(W,H)*.75,sz=20+d*d*220;
+      x.save();x.globalAlpha=ca*Math.min(1,d*3)*.95;const cx=W/2+Math.cos(a)*r,cy=H*.42+Math.sin(a)*r*.7;x.fillStyle=nt?'#8d94b8':'#fbfaf5';
+      [[0,0,1],[-.6,.15,.7],[.6,.12,.75],[.25,-.35,.65]].forEach(([dx,dy,k])=>{x.beginPath();x.arc(cx+dx*sz,cy+dy*sz,sz*k*.6,0,7);x.fill();});x.restore();}}
+  if(M==='space'&&u>.42){                           // the rocket: stars stream past, and Bolt's planet grows in the middle
+    const w=Math.min(1,(u-.42)/.1);stroke(2,'rgba(243,236,216,.8)');
+    F7STAR.forEach((st,i)=>{const d=((st.d+F7.t*.012*(1+st.d))%1),r0=Math.pow(d,2.2)*Math.max(W,H)*.8,r1=r0*(1+.25*w);x.save();x.globalAlpha=Math.min(1,d*2)*w;
+      x.beginPath();x.moveTo(W/2+Math.cos(st.a)*r0,H*.42+Math.sin(st.a)*r0);x.lineTo(W/2+Math.cos(st.a)*r1,H*.42+Math.sin(st.a)*r1);x.stroke();x.restore();});
+    const pu=Math.max(0,(u-.55)/.45),pr=8+Math.pow(pu,2.4)*H*.55;robotPlanet(W/2,H*.42,pr,pu>.85);
+    x.save();x.globalAlpha=.35+Math.random()*.15;const fg=x.createRadialGradient(W/2,H*.78,10,W/2,H*.78,W*.5);fg.addColorStop(0,'#f3a64a');fg.addColorStop(1,'rgba(243,166,74,0)');x.fillStyle=fg;x.fillRect(0,H*.4,W,H*.6);x.restore();}
+  x.restore();
+  /* the cockpit: the windscreen frame and the dashboard, like Captain Lou's */
+  x.fillStyle='#f6f0e2';x.beginPath();x.rect(0,0,W,H);x.moveTo(W*.06,H*.08);x.quadraticCurveTo(W/2,-H*.04,W*.94,H*.08);x.lineTo(W*.97,H*.74);x.lineTo(W*.03,H*.74);x.closePath();x.fill('evenodd');
+  stroke(8);x.beginPath();x.moveTo(W*.06,H*.08);x.quadraticCurveTo(W/2,-H*.04,W*.94,H*.08);x.lineTo(W*.97,H*.74);x.lineTo(W*.03,H*.74);x.closePath();x.stroke();rline(W/2,H*.03,W/2,H*.74,8270,2);
+  fbox(W*.12,H*.76,W*.76,H*.2,8271,'#7f8fa3',6);
+  for(let i=0;i<8;i++){const on=((F7.t/(M==='space'&&u>.42?4:12)|0)+i*3)%5<2;fcirc(W*.2+i*W*.06,H*.83,9,8272+i,on?['#f3d36b','#8fd18f','#e3a0a0'][i%3]:'#4a5566',3);}
+  if(M==='space'){x.save();x.globalAlpha=u>.42?.6+Math.sin(F7.t*.3)*.4:.3;fcirc(W*.78,H*.9,16,8291,'#f3d36b',4);x.restore();x.fillStyle=PAPER;x.font='700 12px '+PF;x.textAlign='center';x.fillText('space',W*.78,H*.94+8);}
+  stroke(8);rline(W/2,H*.96,W/2,H*.86,8281,1);stroke(9);rline(W/2-50,H*.86,W/2+50,H*.86,8283,1);
+  x.fillStyle=INK;x.font='700 26px '+PF;x.textAlign='center';
+  const C=F7CAP[M]||F7CAP.hollow,cap=C[u<.3?0:u<.55?1:u<.85?2:3];
+  const tw=x.measureText(cap).width+40;fbox(W/2-tw/2,H*.11,tw,46,8290,PAPER,4);x.fillStyle=INK;x.fillText(cap,W/2,H*.11+32);
+  if(u>.92){x.fillStyle=`rgba(255,253,244,${(u-.92)/.08})`;x.fillRect(0,0,W,H);}
+  if(F7.t>20&&F7.t<F7.dur-30){x.fillStyle='rgba(43,43,43,.5)';x.font='700 15px '+PF;x.fillText('tap to skip',W*.9,H*.985);}}
+function lerpCol(a,b,k){const p=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),A=p(a),B=p(b);return 'rgb('+A.map((v,i)=>Math.round(v+(B[i]-v)*k)).join(',')+')';}
+addEventListener('pointerdown',()=>{if(F7.on&&F7.t>20)F7.t=F7.dur;},true);
+FEATURE('fly7',{tick:fly7Tick,lock:()=>F7.on>0});
+MAPDOOR.push('lair');                              // the lair is through the round door, not on the map
+FEATURE('hollow',{
+  places:[{id:'hollow',x0:HO.x0,x1:HO.x1,ceil:300,outdoor:1,draw:hollowDrawOut},{id:'lair',x0:LR.x0,x1:LR.x1,ceil:GY-470,draw:lairDraw}],
+  things:[
+    {id:'hollowplane',x:HO.x0+300,y:GY,label:'fly home',key:1,noFind:1},
+    {id:'hollowdoor',x:LDOOR,y:GY,label:'squeeze through the round door',key:1,by:-240},
+    {id:'lairout',x:LR.x0+85,y:GY,label:'go back outside',noFind:1},
+    {id:'lairlever',x:52140,y:GY,label:'pull the old lever'},
+    {id:'lairwheel',x:52420,y:GY,label:'turn the wheel'},
+    {id:'lairseal',x:LSEAL,y:GY,label:'touch the great round door'},
+    {id:'lairwobble',x:LBIG-160,y:GY,label:'talk to Wobble',noFind:1,hidden:()=>!LAIR.met}],
+  labels:{wobblelair:"found Wobble's secret lair",hollowdoor:'squeezed through the round door',lairlever:'pulled the old lever',lairwheel:'turned the old wheel',lairseal:'touched the great round door'},
+  steps:{lair_meet:()=>lairMeet()},
+  lock:()=>!!LAIR.leave,hidesGaby:()=>!!LAIR.leave,
+  stories:[{id:'hollow',name:"spot the round hollow in the telescope, fly there, find Wobble's lair",needs:'nothing',
+    trigger:[{fn(){goTo(PSCOPE,PLANE.top);doThing(THINGS.find(q=>q.id==='scope'));SCOPE.cx=2250;SCOPE.cy=700;}},{until:()=>LAIR.known,max:300},
+      {fn(){scopeShut();goTo(4328,PLANE.floor);DESTS.find(d=>d.k==='hollow').go();}},{until:()=>zid()==='hollow',max:900},{do:'hollowdoor'},{fn(){P.x=LRB+90;}},{until:()=>LAIR.met,max:5000}],
+    done:()=>!!LAIR.met&&!CH.step&&!!LAIR.lit,expect:['hollowvisit','hollowdoor','wobblelair']}],
+  speaker:id=>{if(id==='lairvoice'&&zid()==='lair')return{x:LBIG,y:GY-330,h:10,a:{pitch:760}};return null;},
+  tick:lairTick,
+  drawGaby:lairDark,
+  do(th){switch(th.id){
+    case 'hollowplane':LAIR.leave=1;slide(200,800,1.2,'sawtooth',.03);say(P.x,P.y-130,'bye bye, round hollow!');return true;
+    case 'hollowdoor':goTo(LR.x0+160,GY);P.face=1;mark('hollowdoor');tone(60,1.2,'sine',.03);return true;
+    case 'lairout':goTo(LDOOR-60,GY);P.face=-1;return true;
+    case 'lairlever':LAIR.lever=90;mark('lairlever');setTimeout(()=>{crunch(.3,.05);say(P.x,P.y-130,'...clunk. somewhere far away.');},600);return true;
+    case 'lairwheel':LAIR.wheel=120;mark('lairwheel');slide(110,165,1.6,'sine',.03);return true;
+    case 'lairseal':LAIR.seal=120;mark('lairseal');slide(90,60,1.4,'sine',.04);say(P.x,P.y-130,'it hums... but it won\u2019t open.');return true;
+    case 'lairwobble':{const L=["i think it's REALLY old.","don't tell Nugget, ok?","sometimes the big eye looks at me. i just say hi.","i haven't been past the big round door. nobody has.","crunch crunch. want another cracker?"];
+      LAIR.wob.munch=90;say(LAIR.wob.x,GY-150,L[(Math.random()*L.length)|0]);tone(760,.08,'triangle',.03);return true;}}
+    return false;},
+  map:[{label:'⭕ The round hollow',x:HO.x0+460,y:GY,show:()=>!!LAIR.known}],
+  save:()=>({k:LAIR.known|0,m:LAIR.met|0,l:LAIR.lit|0}),
+  load:o=>{if(!o)return;LAIR.known=o.k|0;LAIR.met=o.m|0;LAIR.lit=o.l|0;if(LAIR.met){LAIR.wob.vis=1;LAIR.wob.x=LBIG-160;}}});
 
 /* ======================= friends Gaby draws herself (v43, kept as strokes since v44) =======================
    like the drawing game on the Disney cruise: a template with a box for each part (head, body, two arms, two legs).
@@ -11786,6 +12076,9 @@ PICK({id:'sunday',name:'Sunday: the mall',art:()=>dayArt0('sunday'),start:()=>go
 PICK({id:'monday',name:'Monday: Bob’s birthday',art:()=>dayArt0('monday'),start:()=>goSleep('monday')});
 PICK({id:'farm',name:'the farm and the chickens',art:()=>{drawHorse(70,118,{s:.42,face:1,saddle:1});drawHen(122,118,{s:.9,face:-1});x.save();x.translate(110,40);drawFarmHat(0,20,13);x.restore();},
   start:()=>{goTo(FGX-120,GY);FARM.withHer=0;chGo('fa_gate');}});
+PICK({id:'hollow',name:'The round hollow: Wobble’s secret lair',art:()=>{x.fillStyle='#cfe6f2';x.fillRect(0,0,160,120);x.fillStyle='#98c278';x.beginPath();x.moveTo(0,120);x.quadraticCurveTo(80,40,160,120);x.fill();
+    x.fillStyle='#a9cf86';x.fillRect(0,92,160,28);x.save();x.beginPath();x.rect(0,0,160,96);x.clip();fcirc(80,104,30,15401,'#a7b6c6',3);fcirc(80,104,22,15403,'#8d9cad',2.5);x.restore();x.fillStyle='#14182a';x.fillRect(82,80,4,16);},
+  start:()=>{LAIR.known=0;LAIR.met=0;LAIR.lit=0;LAIR.wob.vis=0;goTo(PSCOPE,PLANE.top);P.face=1;scopeOpen();SCOPE.cx=2000;SCOPE.cy=600;}});   // (v51) from the telescope: spot it, fly there, find Wobble
 function dayArt0(id){const d=DAYS.find(q=>q.id===id);x.fillStyle={saturday:'#f7e3a6',cafe:'#f2c4cf',zoo:'#cfe6c4'}[id]||(d&&d.bg)||'#ece4cf';x.fillRect(0,0,160,120);
   x.fillStyle='rgba(43,43,43,.1)';x.fillRect(0,100,160,20);const cv=document.createElement('canvas');cv.width=160;cv.height=120;   // the calendar's own sticker
   const keep=x;dayArt(cv,id);x=keep;x.drawImage(cv,0,0);}
