@@ -378,6 +378,8 @@
     background:rgba(255,253,244,.9);border-radius:10px;padding:3px 8px;}
   #readnote:empty{display:none;}
   #readend{flex:none;font-size:17px;padding:8px 12px;}
+  body.scene #pad,body.scene #btns [data-k=grab]{visibility:hidden;}
+  body.scene.drive #pad{visibility:visible;}body.drive #pad [data-k=up],body.drive #pad [data-k=down]{visibility:hidden;}body.drive #btns,body.drive #top,body.drive #bag{visibility:hidden;}
   body.cutaway #pad,body.cutaway #btns,body.cutaway #top,body.cutaway #bag,body.cutaway #hintbar{visibility:hidden;}
   body.reading #pad,body.reading #btns [data-k=grab],body.reading #top{visibility:hidden;}
   #bookx{text-decoration:none;}
@@ -844,9 +846,7 @@ const LADS=[
   {x:BOARD.lad,y0:BOARD.y,y1:GY,z:'pool',own:1},
   {x:BCX.lad,y0:GY-150,y1:GY,z:'bears',own:1}
 ];
-const SIGNS=[{x:-470,txt:'beach',l:1},{x:1860,txt:'playhouse',a:1},{x:3565,txt:'plane',a:1},
-  {x:5725,txt:'bath house',a:1},
-  {x:9825,txt:'playground',a:1},{x:6705,txt:'pool',a:1},{x:7470,txt:'disco',a:1}];
+const SIGNS=[];   // (v51) no more arrow signs along the street: the map does that, and on a phone they crowd the picture
 
 const clouds=[],stars=[],blooms=[];
 for(let i=0;i<56;i++)clouds.push({x:rp(i*3)*10200-200,y:60+rp(i*3+1)*420,r:20+rp(i*3+2)*28,s:i*17});
@@ -1286,13 +1286,8 @@ const ITEMS=[
   {kind:'flower',x:980,y:GY},{kind:'flower',x:1160,y:GY},{kind:'flower',x:3595,y:GY},
   {kind:'cat',x:380,y:GY},{kind:'bunny',x:1470,y:582},{kind:'teddy',x:2140,y:PH.loft},
   {kind:'robot',x:11080,y:LAB.floor},
-  {kind:'cap',x:4070,y:PLANE.floor},{kind:'cup',x:4150,y:PLANE.floor},
-  {kind:'ball',x:4640,y:PLANE.floor},{kind:'ball',x:4740,y:PLANE.floor},
-  {kind:'beaker',x:10760,y:LAB.floor},{kind:'crown',x:10545,y:LAB.floor},
-  {kind:'duck',x:6210,y:BH.top},{kind:'pad',x:6400,y:BH.mid},
-  {kind:'party',x:8570,y:TR.floor},{kind:'apple',x:1330,y:GY},
-  {kind:'balloon',x:11385,y:GY},{kind:'ball',x:9185,y:GY},
-  {kind:'duck',x:17960,y:POOL.surf},{kind:'ball',x:17140,y:GY}
+  // (v51) that's all: nothing else lies about. things made by machines, cakes and shops vanish when she leaves (unless they're in her bag),
+  // and the only things to find are the three the townsfolk ask for (see "the three old keys")
 ];
 /* items never stack on each other */
 function floorBounds(px,py){          // the walkable strip you are actually standing on
@@ -1847,7 +1842,7 @@ function updateBag(){
   el.style.display=(R||RIDE||(TRIP&&TRIP.ph!=='walk'&&TRIP.ph!=='planet')||!started)?'none':'flex';
   el.classList.toggle('closed',bagClosed);
   const sig=BAG.map(o=>o.kind+(o.flavor||'')+(o.bk!=null?'#'+o.bk:'')).join(',')+'|'+wishKinds().join(',')+(bagClosed?'c':'');if(sig===bagSig)return;bagSig=sig;
-  el.innerHTML='<div class="lbl">🎒 '+BAG.length+'/'+BAGMAX+(bagClosed?' ▸':' ▾')+'</div><div class="slots"></div>';
+  el.innerHTML='<div class="lbl">🎒 '+BAG.length+'/'+BAGMAX+(KQ.keys&&!LAIR.open?' · 🗝️'+KQ.keys:'')+(bagClosed?' ▸':' ▾')+'</div><div class="slots"></div>';
   el.firstChild.addEventListener('click',e=>{e.stopPropagation();bagClosed=!bagClosed;bagSig='';updateBag();});
   const box=el.lastChild,want=wishKinds();
   BAG.forEach(it=>{const b=document.createElement('div');b.className='slot'+(want.indexOf(it.kind)>=0?' wanted':'');
@@ -2284,7 +2279,7 @@ function assignWish(){
   const n=free[(Math.random()*free.length)|0];n.wish=n.wants[n.wantI%n.wants.length];n.wantI++;n.excited=0;bagSig='';}
 function stepWishes(){
   NPC.forEach(n=>{if(n.coolT>0)n.coolT--;});
-  if(NPC.filter(n=>n.wish).length<3&&--wishTimer<=0){assignWish();wishTimer=240;}
+  // (v51) no more random wishes popping up everywhere: the only wishes are the three key-askers' (and the story ones)
   if(giving)return;
   for(const n of NPC){if(!n.wish||n.away||!inScope(n.x))continue;
     if(flying&&n.z!=='plane')continue;
@@ -2294,6 +2289,7 @@ function stepWishes(){
       say(n.x,n.y-160,'you have my '+NAMES[it.kind]+'!');tune([880,1175],90,'triangle');}
     if(dx<85&&dy<90){giveTo(n,it);break;}}}
 function giveTo(n,it){
+  if(KQ.st==='hunt'&&n.id===KQ.ask&&n.wish&&n.wish.k===it.kind){bagTake(it);n.wish=null;n.excited=0;n.hearts++;giving=n;chGo('kq_thanks');return;}
   bagTake(it);meet(n.id);n.hearts++;n.waveT=120;const w=n.wish;
   if(w.k==='photo'){setVer('wall',1);mark('olivephoto');setTimeout(()=>say(n.x,n.y-160,'it is going right in the middle of my wall!'),2600);}n.wish=null;n.excited=0;n.coolT=1500;wishesDone++;MON.my.q=Math.min(12,MON.my.q+1);setTimeout(()=>say(P.x,P.y-130,'and a quarter for helping! for the gumball machine...'),5200);
   giving=n;puff(n.x,n.y-110,14,'heart');
@@ -2317,6 +2313,8 @@ function stepNPCs(){
       n.x-=3.2;n.walk=(n.walk||0)+.3;
       if(n.x<SZ.x0+70){n.leaving=0;n.x=SFAC.door;puff(n.x,n.y-60,4);}   // ...and out of the school door
       return;}
+    if(n.kqHold)return;
+    if(n.kqStay){const d=n.kqStay.x-n.x;n.y=GY;n.onSwing=n.onSeesaw=0;if(Math.abs(d)>3){n.x+=Math.sign(d)*2.5;n.dir=Math.sign(d);n.walk=(n.walk||0)+.22;}else n.dir=Math.sign(P.x-n.x)||1;return;}
     if(n.seeCome){const goal=SEE.x+SEE.arm+6;n.dir=Math.sign(goal-n.x)||-1;n.x+=Math.sign(goal-n.x)*Math.min(2.8,Math.abs(goal-n.x));n.walk=(n.walk||0)+.24;
       if(Math.abs(n.x-goal)<2){n.seeCome=0;n.seeRide=1;n.onSeesaw=1;n.walk=0;if(P.seesaw){P.seeGo=1;say(SEE.x,SEE.y-120,'up and dooown!');tune([392,523,392,523],150,'triangle');}}
       return;}
@@ -2344,7 +2342,7 @@ function stepNPCs(){
     if(Math.random()<.003)n.dir*=-1;});}
 function update(){
   t++;ambTick();storyTick();waitsTick();castTick();chTick();zooTick();storeTick();featCall('tick');mapTick();
-  if(SCRIPT.lock){key.left=key.right=key.up=key.down=0;actEdge=grabEdge=upEdge=downEdge=false;}
+  if(SCRIPT.lock&&!M7.on){key.left=key.right=key.up=key.down=0;actEdge=grabEdge=upEdge=downEdge=false;}
   if((flying&&!R&&!TRIP)||(TRIP&&!TRIP.spooky&&(TRIP.ph==='out'||TRIP.ph==='back'))){humOn();humTick();}else humOff();
   musVol=1;
   if(R){raceUpdate();return;}
@@ -3092,8 +3090,6 @@ function drawPlane(){                             /* (v51) three rooms: the cock
   stroke(6);rline(3884,p.floor-34,3884,p.floor,7455,1);rline(3866,p.floor,3902,p.floor,7457,1);
   /* the cabin: space helmets, a light switch, round windows, the trip board, tea, and the spotty bed */
   if(lamp){x.fillStyle='rgba(29,29,46,.7)';x.fillRect(W1,p.ceil,W2-W1,p.floor-p.ceil);}
-  [3990,4040].forEach((hx,i)=>{stroke(4);rline(hx,p.ceil+22,hx,p.ceil+44,7461+i,0);fcirc(hx,p.ceil+66,19,7463+i,'#e6ecef',4);x.fillStyle=i?'#9fc3d8':'#c9b8e0';x.beginPath();x.arc(hx+3,p.ceil+66,11,0,7);x.fill();stroke(3);x.stroke();
-});
   fbox(PSWX-8,p.floor-112,16,24,7467,PAPER,3);stroke(4);rline(PSWX,p.floor-100,PSWX,p.floor-100+(lamp?8:-8),7469,0);
   [4110,4222].forEach((wx,i)=>{fcirc(wx,p.ceil+64,28,7471+i,nite||lamp&&!flying?'#2d3657':flying?'#bfe0f2':'#cfe6f2',6);
     if(nite){fillCirc(wx-8,p.ceil+56,2,7473+i,'#f3ecd8');fillCirc(wx+9,p.ceil+72,1.6,7475+i,'#f3ecd8');}
@@ -4238,9 +4234,14 @@ function raceDraw(){
     x.font='700 20px "Comic Sans MS","Chalkboard SE","Comic Neue","Marker Felt",sans-serif';x.fillText('press ★ to go back',RW/2,436);}
   x.restore();}
 
-let camSY=null;                                   // where the camera is (up and down), so it can glide after Gaby
+let camSY=null,camSX=null;
+function camFocusX(){   // (v51) in a story scene, frame everybody in it (not just Gaby), so nobody hides behind the phone controls
+  if(!SCRIPT.busy||flying)return P.x;let a=P.x,b=P.x;
+  for(const k in CAST){const c=CAST[k];if(!c||c.hide||c.x==null||Math.abs(c.x-P.x)>VW*.95||Math.abs((c.y||GY)-P.y)>300)continue;a=Math.min(a,c.x);b=Math.max(b,c.x);}
+  if(b-a>VW*.85)return P.x;return Math.max(P.x-VW*.38,Math.min(P.x+VW*.38,(a+b)/2));}                                   // where the camera is (up and down), so it can glide after Gaby
 function draw(){
-  if(F7.on){fly7Draw();return;}                    // (v51) flying to the round hollow: only the windscreen view
+  if(F7.on){fly7Draw();return;}
+  if(M7.on){m7Draw();return;}                    // (v51) riding the giant robot                    // (v51) flying to the round hollow: only the windscreen view
   if(LAIR.cut&&!TRIP){tlCutDraw();return;}                 // (v51) meanwhile, down in the lair: the machine eye
   if(SCOPE.on&&SCOPE.t>20){x.setTransform(DPR,0,0,DPR,0,0);x.fillStyle='#14162a';x.fillRect(0,0,innerWidth,innerHeight);scopeDraw();return;}   // (v51) looking through the telescope: only the telescope is drawn
   let camY;
@@ -4260,9 +4261,10 @@ function draw(){
   if(camSY==null||fadeT>0||Math.abs(camY-camSY)>500)camSY=camY;      // glide, but jump straight there after the map or a door
   camSY+=(camY-camSY)*.2;camY=camSY;
   const ed=edgeRoom(scale);
-  const cam={x:Math.max(WL+VW/2-ed.l,Math.min(W.w-VW/2+ed.r,P.x)),y:camY};
+  {const fx=camFocusX();if(camSX==null||fadeT>0||Math.abs(fx-camSX)>VW)camSX=fx;{const d=fx-camSX;camSX+=Math.sign(d)*Math.min(Math.abs(d),Math.max(Math.abs(d)*.08,5));}}const FX=camSX;
+  const cam={x:Math.max(WL+VW/2-ed.l,Math.min(W.w-VW/2+ed.r,FX)),y:camY};
   if(VW>W.w)cam.x=W.w/2;
-  if(inZone()){const z=curZone();cam.x=Math.max(z.x0+VW/2-ed.l,Math.min(z.x1-VW/2+ed.r,P.x));if(VW>z.x1-z.x0+ed.l+ed.r)cam.x=(z.x0+z.x1)/2;}
+  if(inZone()){const z=curZone();cam.x=Math.max(z.x0+VW/2-ed.l,Math.min(z.x1-VW/2+ed.r,FX));if(VW>z.x1-z.x0+ed.l+ed.r)cam.x=(z.x0+z.x1)/2;}
   x.setTransform(DPR,0,0,DPR,0,0);x.fillStyle=dark()?'#1b2340':'#e3eef8';x.fillRect(0,0,innerWidth,innerHeight);
   x.save();
   x.translate(innerWidth/2,innerHeight/2);x.scale(scale,scale);x.rotate(tilt);x.translate(-cam.x,-cam.y);
@@ -4787,7 +4789,7 @@ async function bookScene(i){
   }finally{
     const q=TRIP&&TRIP.quit;bookUI(false);
     if(TRIP&&TRIP.dest==='book'){TRIP=T0;fadeT=12;}
-    SCRIPT.busy=keep.busy;SCRIPT.lock=keep.lock;
+    SCRIPT.busy=keep.busy;SCRIPT.lock=keep.lock;document.body.classList.toggle('scene',!!keep.lock);
     if(q===2)startSpooky(false);}}
 function bookUpdate(){const T=TRIP;T.t++;T.pt=(T.pt||0)+1;T.says.forEach(s=>s.t++);T.says=T.says.filter(s=>s.t<s.life);if(T.fade>0)T.fade--;
   actEdge=upEdge=downEdge=grabEdge=false;}
@@ -5117,6 +5119,7 @@ function tripPlan(){
 function tripUpdate(){
   if(TRIP.dest==='memory'){memUpdate();return;}
   if(TRIP.dest==='book'){bookUpdate();return;}
+  if(TRIP.dest==='launch'){launchUpdate();return;}
   if(TRIP.dest==='sea'){seaUpdate();return;}
   if(TRIP.dest==='egypt'){egyptUpdate();return;}
   if(TRIP.dest==='clover'){cloverUpdate();return;}
@@ -5166,6 +5169,7 @@ function caption(txt){bubble(TW/2,58,txt,.95);}
 function tripDraw(){
   if(TRIP.dest==='memory'){memDraw();return;}
   if(TRIP.dest==='book'){bookDraw();return;}
+  if(TRIP.dest==='launch'){launchDraw();return;}
   if(TRIP.dest==='sea'){seaDraw();return;}
   if(TRIP.dest==='egypt'){egyptDraw();return;}
   if(TRIP.dest==='clover'){cloverDraw();return;}
@@ -5210,6 +5214,7 @@ function tripDraw(){
       fcirc(0,-96,7,7207+i,(t/24|0)%2===i%2?'#f3d36b':'#e3a0a0',3);}));
     [.45,1.95,2.7,3.75,5.2].forEach((a,i)=>at(a,()=>{x.fillStyle=['#93b6c9','#c98a9b','#e0b25e'][i%3];x.beginPath();x.moveTo(-8,0);x.lineTo(0,-24);x.lineTo(8,0);x.fill();stroke(3);x.stroke();}));
     at(0,()=>tripPlane(0,-44,.95,0,0,0,1));
+    if(LAIR.robotHome)at(3.3,()=>drawGiant(0,4,.16,{sit:1,eyes:1,booster:1}));   // (v51) the giant made it home: sitting quietly, looking at the stars
     at(DOME_A,()=>{x.fillStyle='#bcc8d0';x.beginPath();x.arc(0,0,80,Math.PI,0);x.closePath();x.fill();stroke(6);x.stroke();
       fcirc(0,-30,26,7221,'#9fb0c8',4);x.fillStyle=INK;x.fillRect(-4,-38,8,7);x.fillRect(-5,-30,10,10);
       fcirc(-50,-34,9,7223,'#fdf0c4',3);fcirc(50,-34,9,7225,'#fdf0c4',3);});
@@ -6615,7 +6620,7 @@ function nextBadge(bx,by){if(TOUCHUI)return;const p=1+Math.sin(t*.18)*.12;x.save
 const HINT={act:'',grab:''};let hintSig='';
 function applyHints(){
   const open=[...document.querySelectorAll('.sheet')].some(el=>el.style.display==='flex');if(open)HINT.act=HINT.grab='';
-  const nx=!!STORY.wait&&!open,a=nx?'next ▸':HINT.act,g=nx?'':HINT.grab,sig=a+'|'+g+'|'+nx;
+  const nx=!!STORY.wait&&!open,a=nx?'next ▸':HINT.act,g=nx||(TOUCHUI&&a)?'':HINT.grab,sig=a+'|'+g+'|'+nx;   // (v51) on a phone: one label at a time, ★ first
   if(sig===hintSig)return;hintSig=sig;
   const ta=document.getElementById('tipact'),tg=document.getElementById('tipgrab'),bar=document.getElementById('hintbar');
   ta.textContent=a;ta.className='tip'+(a?' on':'')+(nx?' nx':'');tg.textContent=g;tg.className='tip'+(g?' on':'');
@@ -7963,7 +7968,7 @@ WANTS.pebble.push({k:'shell',why:'a shiny shell for the bottom of the pool'});
 MEMS.push({k:'ship',name:'a ship in a bottle',got:()=>!!found.nannyend});
 
 function beachSeed(){if(BEACH.seeded)return;BEACH.seeded=1;
-  [[-1530,'#f2c4cf'],[-1365,'#f3d36b'],[-880,'#c9b8e0']].forEach(([sx,c])=>ITEMS.push({kind:'shell',x:sx,y:GY,col:c}));}
+}
 function bPup(){if(BEACH.e)return BEACH.e;const P0=(id,art,home,face)=>({id,art,home,x:home,y:GY,face,hy:0,sq:0});
   BEACH.e={finn:P0('finn',DK.finn,BPIC-30,1),wobble:P0('wobble',DK.wobble,BPIC-95,1),nugget:P0('nugget',DK.nugget,BPIC+60,-1),
     nanny:Object.assign(P0('nanny',NANNY,-1000,1),{read:1})};return BEACH.e;}
@@ -8752,7 +8757,8 @@ function waitsTick(){for(let i=WAITS.length-1;i>=0;i--){const w=WAITS[i];
   if(w.g!==SCRIPT.gen&&w.g>0){WAITS.splice(i,1);w.rej('stale');continue;}
   let ok=false;try{ok=w.test();}catch(e){ok=true;}if(ok){WAITS.splice(i,1);w.res();}}}
 function runScript(fn){Promise.resolve().then(fn).catch(e=>{if(e!=='stale')console.error(e);});}
-function cine(on){SCRIPT.busy=on?1:0;SCRIPT.lock=on?1:0;if(on&&CAR.driving)freeGaby();}
+function cine(on){SCRIPT.busy=on?1:0;SCRIPT.lock=on?1:0;document.body.classList.toggle('scene',!!on);   // (v51) in a scene she can't walk anyway: the arrows step aside
+  if(on&&CAR.driving)freeGaby();}
 function act(id,label){SCRIPT.want={id,label};SCRIPT.got=null;cine(0);return until(()=>SCRIPT.got===id).then(()=>cine(1));}
 function freeGaby(){                            // a story needs her on her own two feet: out of the car, off the swing, out of bed...
   if(CAR.driving){CAR.driving=false;CAR.vx=0;engineOff();P.x=CAR.x-90*(CAR.face||1);P.y=GY;P.vy=0;puff(P.x,P.y-60,6);}
@@ -8786,6 +8792,7 @@ function voiceOf(id,txt,s){
 function speak(id,txt){
   if(TRIP&&TRIP.dest==='book'){tripLine(TRIP,id,txt);return true;}
   if(TRIP&&TRIP.dest==='memory'){tripLine(TRIP,id,txt);voiceOf(id,txt);return true;}
+  if(TRIP&&TRIP.dest==='launch'){tripLine(TRIP,id,txt);if(id==='giant')slide(150,110,.4,'sine',.03);else voiceOf(id,txt);return true;}
   const s=speaker(id);if(!s)return false;say(s.x,s.y-s.h,txt);voiceOf(id,txt,s);return true;}
 function line(id,txt){storyRun(()=>speak(id,txt));if(!STORY.spoke)return frames(1);const b=STORY.wait;return until(()=>STORY.wait!==b);}
 
@@ -9197,7 +9204,6 @@ function drawHomeInside(cam){
     for(let i=0;i<4;i++){const fx=31040+i*15,fh=20+Math.sin(t*.3+i)*8;rline(fx,HM-2,fx+3,HM-2-fh,261+i*7,2);}}
   flower(31030,HM-88,10,241);
   fbox(31330,HM-130,56,130,7759,'#8fb3a0',5);fillCirc(31340,HM-64,4,7761,MUSTARD);
-  fbox(31314,HM-162,88,26,7763,PAPER,4);x.fillStyle=INK;x.font='700 14px '+TF;x.fillText('bridge →',31358,HM-144);
   if(lab)drawHomeLab();
   else{fbox(Z.x0+90,HA+40,120,80,7765,nt?'#2d3657':'#cfe3ea',5);
     fbox(30560,HM-68,90,12,7767,'#c49a74',4.5);stroke(5);rline(30572,HM-56,30562,HM,7769,1);rline(30638,HM-56,30648,HM,7771,1);
@@ -11608,8 +11614,8 @@ function farmDone(){CH.step=null;CH.beacon=null;cine(0);SCRIPT.want=null;FARM.do
    see: birds (the zoo's parrots, little) land on the signs and roofs and fly off when Gaby comes close (and come back later),
    round little cats, bunnies and a puppy wander about and look up at her, a mother duck walks her ducklings across now and then,
    and two hens peck by the farm gate. only on the main street, only drawn near the camera. */
-const TLPERCH=[{x0:-500,x1:-440,y:GY-134},{x0:1835,x1:1885,y:GY-134},{x0:3540,x1:3590,y:GY-134},{x0:6680,x1:6730,y:GY-134},
-  {x0:7445,x1:7495,y:GY-134},{x0:9800,x1:9850,y:GY-134},{x0:TR.x0+80,x1:TR.x1-80,y:TR.roof},{x0:SWING.x-70,x1:SWING.x+70,y:SWING.top},
+const TLPERCH=[
+  {x0:TR.x0+80,x1:TR.x1-80,y:TR.roof},{x0:SWING.x-70,x1:SWING.x+70,y:SWING.top},
   {x0:12110,x1:12290,y:GY-380},{x0:FGX-100,x1:FGX+30,y:GY-280},
   /* (v51) rooftops and ledges, found by scanning the drawn street for flat tops (Claude ran it once and pasted the list) */
   {x0:2366,x1:2386,y:448},{x0:2024,x1:2044,y:623},{x0:852,x1:995,y:681},{x0:2584,x1:2673,y:574},{x0:2727,x1:2831,y:575},{x0:2923,x1:2982,y:479},{x0:3025,x1:3395,y:482},{x0:3204,x1:3434,y:482},{x0:3452,x1:3475,y:556},{x0:3729,x1:4103,y:465},{x0:4004,x1:4103,y:465},{x0:4151,x1:4195,y:463},{x0:4296,x1:4430,y:463},{x0:4512,x1:4547,y:462},{x0:5468,x1:5517,y:684},{x0:5572,x1:5621,y:684},{x0:5760,x1:5795,y:398},{x0:6404,x1:6500,y:398},{x0:6517,x1:6595,y:448},{x0:6795,x1:6828,y:641},{x0:6845,x1:7004,y:535},{x0:7021,x1:7055,y:597},{x0:7123,x1:7194,y:597},{x0:7580,x1:7616,y:686},{x0:7659,x1:8195,y:515},{x0:8004,x1:8810,y:515},{x0:9082,x1:9253,y:541},{x0:9456,x1:9542,y:540},{x0:9560,x1:9580,y:387},{x0:9887,x1:9908,y:682},{x0:9962,x1:10062,y:682},{x0:12005,x1:12038,y:597},{x0:12055,x1:12129,y:519},{x0:12146,x1:12318,y:515},{x0:12361,x1:12394,y:597},{x0:12575,x1:12616,y:620},{x0:12633,x1:12662,y:618}];
@@ -11677,7 +11683,7 @@ const RTSPOTS={
   hal:[{a:'order',x:11645,say:'one hot chocolate, please!'},{a:'order',x:11045,say:'have you got a... surprise?'},{a:'door',x:12200,say:'bananas! my favourite.'},{a:'hens',x:FGX-60}]};
 let rtSayAt=0;
 function rtSay(n,txt,must){if((t<rtSayAt&&!must)||zid()||flying||Math.abs(n.x-P.x)>VW*.6)return;rtSayAt=t+360+Math.random()*300;say(n.x,n.y-170,txt);babble(txt,n.id==='hal'?380:620);}
-function rtFree(n){return !n.seeCome&&!n.seeRide&&!n.away&&!n.seat&&!n.leaving&&!n.kidplay&&!zoneAt(n.x);}
+function rtFree(n){return !n.kqHold&&!n.kqStay&&!n.seeCome&&!n.seeRide&&!n.away&&!n.seat&&!n.leaving&&!n.kidplay&&!zoneAt(n.x);}
 function rtGo(n,x2,spd,next){const R=n.rt;R.st='go';R.tx=Math.round(x2);R.spd=spd||n.spd||1.2;R.next=next;}
 function rtPick(n){const A=RTAREA[n.id],R=n.rt;
   if(n.id==='sami'&&!recess&&!NPC.some(q=>q.onSwing&&q!==n)&&Math.abs(P.x-SWING.x)<450&&Math.abs(P.y-GY)<40&&t>(n.invAt||0)){   // Gaby's at the playground: swing together!
@@ -11951,9 +11957,11 @@ function scopeDraw(){if(!SCOPE.on)return;if(SCOPE.keys){[key.left,key.right,key.
   x.restore();
   stroke(14,'#b8923e');x.beginPath();x.arc(cx,cy,r,0,7);x.stroke();stroke(4,INK);x.beginPath();x.arc(cx,cy,r+8,0,7);x.stroke();
   x.textAlign='center';
-  if(SCOPE.msg&&SCOPE.msgT>0){x.fillStyle=PAPER;x.font='700 22px '+PF;const w=x.measureText(SCOPE.msg).width+36;x.fillRect(W/2-w/2,cy+r+14,w,40);stroke(4);x.strokeRect(W/2-w/2,cy+r+14,w,40);
-    x.fillStyle=INK;x.fillText(SCOPE.msg,W/2,cy+r+42);}
-  else{x.fillStyle='rgba(243,236,216,.85)';x.font='700 18px '+PF;x.fillText('◀ ▶ ▲ ▼ look around   ·   ★ stop looking',W/2,cy+r+40);}
+  const tc=matchMedia('(pointer:coarse)').matches,maxW=Math.max(220,Math.min(640,W-(tc?380:80))),fs=H<520?17:22;   // (v51) wrapped to fit between the phone controls
+  if(SCOPE.msg&&SCOPE.msgT>0){x.font='700 '+fs+'px '+PF;const L=[];let ln='';SCOPE.msg.split(' ').forEach(wd=>{const tr=ln?ln+' '+wd:wd;if(x.measureText(tr).width>maxW-28&&ln){L.push(ln);ln=wd;}else ln=tr;});if(ln)L.push(ln);
+    const lh=fs*1.28,bh=L.length*lh+18,bw=Math.min(maxW,Math.max(...L.map(q=>x.measureText(q).width))+32),y0=Math.min(cy+r+14,H-bh-10);
+    x.fillStyle=PAPER;x.fillRect(W/2-bw/2,y0,bw,bh);stroke(4);x.strokeRect(W/2-bw/2,y0,bw,bh);x.fillStyle=INK;L.forEach((q,i)=>x.fillText(q,W/2,y0+9+fs+i*lh));}
+  else{x.fillStyle='rgba(243,236,216,.85)';x.font='700 '+Math.min(18,fs)+'px '+PF;x.fillText(tc?'★ stop looking':'◀ ▶ ▲ ▼ look around   ·   ★ stop looking',W/2,Math.min(cy+r+40,H-14));}
   x.restore();}
 FEATURE('lookout',{
   things:[{id:'scope',x:PSCOPE,y:PLANE.top,label:'look through the telescope',key:1,by:-170},
@@ -11979,6 +11987,7 @@ FEATURE('lookout',{
    is set up for anything, it's just ancient machinery. a proper story can come later.
    two places: 'hollow' (outside, in the bowl) and 'lair' (inside). LAIR.known = seen in the telescope, LAIR.met = found Wobble. */
 const HO={x0:48400,x1:49900},LR={x0:50400,x1:54100},LRA=51700,LRB=52900;      // lair rooms: long hall | machine hall | round chamber
+const KH=[-110,0,110];
 const LSW=53570,LDOOR=HO.x1-260,LEYE={x:52300,y:GY-250},LBIG=53330,LSEAL=53880;
 const LAIR={known:0,met:0,ev:0,T:0,lamps:{},flash:0,wheel:0,wob:{x:53170,vis:0,hop:0,munch:0},drips:[]};
 const LLAMPS=[];for(let lx=LR.x0+260;lx<LR.x1-120;lx+=240)if(lx<LRA-60||lx>LRB+60)LLAMPS.push(lx);
@@ -12023,7 +12032,7 @@ function lairDraw(cam){const L=cam.x-VW/2-60,R2=cam.x+VW/2+60,top=GY-460;
   [51830,51870,52480,52780,52820].forEach((px,i)=>{x.fillStyle='#6f8f7f';x.fillRect(px-9,top,18,GY-top-(i%2?160:230));stroke(4);x.strokeRect(px-9,top,18,GY-top-(i%2?160:230));
     for(let y=top+40;y<GY-240;y+=90)fbox(px-13,y,26,12,15161+i+y,'#86a091',3);});
   if(LAIR.cut)lairEye(LAIR.eye.lx,LAIR.eye.ly,LAIR.eye.open,LAIR.eye.glow);
-  else{const e=LEYE,dx=Math.max(-1,Math.min(1,(P.x-e.x)/500)),dy=Math.max(-1,Math.min(1,(P.y-120-e.y)/400)),bl=(t%420)<8?.15:1;lairEye(dx,dy,bl,.55);}
+  else if(!LAIR.gone){const e=LEYE,dx=Math.max(-1,Math.min(1,(P.x-e.x)/500)),dy=Math.max(-1,Math.min(1,(P.y-120-e.y)/400)),bl=(t%420)<8?.15:1;lairEye(dx,dy,bl,LAIR.eyesOn?1:.55);}
   fbox(52120,GY-150,40,90,15181,'#7f8b98',4);stroke(7);rline(52140,GY-150,52140+(LAIR.lever>0?26:-20),GY-210,15183,1);fcirc(52140+(LAIR.lever>0?26:-20),GY-214,10,15185,TOMATO,3);   // the lever
   x.save();x.translate(52420,GY-120);x.rotate(LAIR.wheelA||0);stroke(7,'#a8774f');x.beginPath();x.arc(0,0,40,0,7);x.stroke();for(let i=0;i<4;i++){const a=i*Math.PI/2;rline(0,0,Math.cos(a)*40,Math.sin(a)*40,15191+i,0);}x.restore();stroke(5.5,INK);
   /* room 3: the round chamber. a dome, the biggest machine (someone is behind it), and the great sealed door */
@@ -12032,7 +12041,15 @@ function lairDraw(cam){const L=cam.x-VW/2-60,R2=cam.x+VW/2+60,top=GY-460;
   fbox(LSW-26,GY-250,52,110,15261,'#7f8b98',5);stroke(8);rline(LSW,GY-195,LSW+(LAIR.lit?22:-22),GY-(LAIR.lit?240:150),15263,1);fcirc(LSW+(LAIR.lit?22:-22),GY-(LAIR.lit?244:146),11,15265,LAIR.lit?'#f7d682':TOMATO,3);   // the big switch
   {const s=LSEAL,on=LAIR.seal>0;fcirc(s,GY-180,180,15211,'#56677e',7);fcirc(s,GY-180,140,15213,on?'#6f7f98':'#3d4a63',5);
     for(let i=0;i<12;i++){const a=i*Math.PI/6;fcirc(s+Math.cos(a)*160,GY-180+Math.sin(a)*160,8,15215+i,on&&((t/6|0)%12)===i?'#f7d682':'#6f8f7f',2.5);}
-    glyphs(s-50,GY-190,4,15231);}
+    glyphs(s-50,GY-190,4,15231);
+    KH.forEach((dx,i)=>{const kx=s+dx,ky=GY-104;fcirc(kx,ky,15,15250+i,'#2c3346',3.5);x.fillStyle='#0d1120';x.beginPath();x.arc(kx,ky-3,5,0,7);x.fill();x.fillRect(kx-2.5,ky,5,9);   // (v51) three keyholes
+      if(LAIR.keyIn>i){x.save();x.translate(kx,ky);x.rotate((LAIR.turn||0)*Math.PI/2);oldKey(0,0,.9,1);x.restore();}});
+    if(LAIR.openT>0){const u=Math.min(1,LAIR.openT/120),e=u*u*(3-2*u);   // rolling aside: the dark doorway behind it
+      x.save();x.beginPath();x.arc(s,GY-180,150,0,7);x.fillStyle='#07090f';x.fill();
+      const g=x.createRadialGradient(s,GY-150,10,s,GY-150,150);g.addColorStop(0,'rgba(127,224,255,'+(.25*e)+')');g.addColorStop(1,'rgba(127,224,255,0)');x.fillStyle=g;x.fill();x.restore();
+      if(!LAIR.gone){x.save();x.beginPath();x.arc(s,GY-180,150,0,7);x.clip();x.translate(LAIR.stir||0,0);x.globalAlpha=.35+.65*e;
+        drawGiant(s,GY-28,.6,{eyes:0,dark:1,st:.5});x.restore();}
+      x.save();x.translate(s+e*330,GY-180);x.rotate(e*Math.PI*1.2);fcirc(0,0,140,15213,'#6f7f98',5);glyphs(-50,-10,4,15231);x.restore();}}
   stroke(5);fbox(LR.x0+40,GY-200,90,200,15241,'#2c3346',5);                        // the way back out (light from outside)
   x.save();x.globalAlpha=.35;x.fillStyle='#f7d682';x.fillRect(LR.x0+50,GY-190,70,190);x.restore();
   /* Wobble, when he's out */
@@ -12087,6 +12104,32 @@ function lairDone(){CH.step=null;CH.beacon=null;cine(0);SCRIPT.want=null;const A
   LAIR.met=1;LAIR.lit=1;LAIR.wob.vis=1;mark('wobblelair');meet('wobble');writeSave();}
 /* (v51) the eye: not an animal eye. a machine eye on a long jointed stalk that comes down out of the ceiling,
    from a big round plate up there... as if something very, very big is buried above the lair. */
+/* (v51) the giant: front view. s=1 is about 1000 tall: you only ever see its feet in the lair */
+function drawGiant(cx,gy,s,o){o=o||{};const M=o.dark?'#5d6a78':'#7d8b96',M2=o.dark?'#4a5563':'#66737f',moss=o.dark?'#4f6b52':'#86a873';
+  x.save();x.translate(cx,gy);x.scale(s,s);
+  if(o.booster){const by=(o.sit?-260:-680);x.save();x.translate(0,by);   // the old rocket, worn on its back like a big backpack
+    if(o.fire){const L=220+Math.random()*120;[-1,1].forEach(d=>{x.fillStyle='#f3a35b';x.beginPath();x.moveTo(d*200-70,120);x.lineTo(d*200,120+L);x.lineTo(d*200+70,120);x.fill();x.fillStyle='#f7d36b';x.beginPath();x.moveTo(d*200-35,120);x.lineTo(d*200,120+L*.6);x.lineTo(d*200+35,120);x.fill();});}
+    [-1,1].forEach(d=>{const bx=d*200;fbox(bx-90,-900,180,1000,9901+d,'#e8e2d4',6);x.fillStyle='#d9654b';x.beginPath();x.moveTo(bx-90,-900);x.lineTo(bx,-1060);x.lineTo(bx+90,-900);x.closePath();x.fill();stroke(6);x.stroke();
+      fbox(bx-110,40,220,80,9905+d,'#8d9cad',6);x.fillStyle=moss;for(let i=0;i<4;i++)x.fillRect(bx-80+i*44,-700+rp(i+d*7)*300,12,120+rp(i+3)*160);});
+    x.restore();}
+  const leg=(lx)=>{if(o.sit){fbox(lx-60,-260,120,120,9910+lx,M,7);fbox(lx-80,-160,160,160,9912+lx,M2,7);fbox(lx-100,-60,200,60,9914+lx,M,7);return;}
+    fbox(lx-110,-80,220,80,9920+lx,M,7);fillCirc(lx-60,-20,12,9921+lx,moss);fillCirc(lx+40,-50,16,9922+lx,moss);   // the foot, mossy
+    fbox(lx-60,-430,120,360,9923+lx,M2,7);for(let y=-400;y<-90;y+=60){stroke(4,'rgba(43,43,43,.35)');rline(lx-56,y,lx+56,y,9924+lx+y,0);}
+    fcirc(lx,-450,62,9925+lx,M,7);fillCirc(lx,-450,14,9926+lx,'#56677e');
+    fbox(lx-70,-680,140,220,9927+lx,M2,7);x.fillStyle=moss;x.fillRect(lx-60,-120,40,50);x.fillRect(lx+10,-300,30,90);};
+  const st=o.st||1;leg(-150*st);leg(150*st);
+  const by=o.sit?-260:-680;
+  fbox(-280,by-360,560,380,9930,M,8);x.fillStyle=moss;x.fillRect(-270,by-40,140,30);x.fillRect(60,by-300,90,40);
+  for(let i=0;i<8;i++){stroke(5,'#5e8a52');x.beginPath();const vx=-250+i*70;x.moveTo(vx,by-360);x.quadraticCurveTo(vx+20,by-260,vx-6,by-160-rp(i)*120);x.stroke();fillCirc(vx-6,by-160-rp(i)*120,10,9940+i,'#86a873');}
+  if(o.booster)[-1,1].forEach(d=>{x.fillStyle='#5a4a3a';x.beginPath();x.moveTo(d*250,by-360);x.lineTo(d*200,by-360);x.lineTo(-d*40,by);x.lineTo(d*20,by);x.closePath();x.fill();stroke(5);x.stroke();});
+  fcirc(0,by-180,80,9950,'#56677e',7);fillCirc(0,by-180,30,9951,o.eyes?'#9fe8ff':'#3d6f86');
+  fbox(-380,by-340,100,300,9952,M2,7);fbox(280,by-340,100,300,9953,M2,7);fcirc(-330,by-20,58,9954,M,7);fcirc(330,by-20,58,9955,M,7);
+  fbox(-150,by-520,300,170,9956,M,8);
+  [-1,1].forEach(d=>{stroke(26,INK);x.beginPath();x.moveTo(d*80,by-520);x.quadraticCurveTo(d*140,by-700,d*230,by-720);x.stroke();stroke(18,'#7d8b96');x.stroke();
+    fcirc(d*240,by-730,60,9960+d,'#56677e',6);fcirc(d*240,by-730,40,9962+d,'#1b2433',4);
+    if(o.eyes){const g=x.createRadialGradient(d*240,by-730,0,d*240,by-730,40);g.addColorStop(0,'rgba(127,224,255,.7)');g.addColorStop(1,'rgba(127,224,255,0)');x.fillStyle=g;x.beginPath();x.arc(d*240,by-730,40,0,7);x.fill();
+      fillCirc(d*240+(o.look||0)*12,by-730,14,9964+d,'#9fe8ff');}});
+  x.restore();}
 function lairEye(lx,ly,open,glow){const e=LEYE,top=GY-462,sw=Math.sin(t*.012)*7,ex=e.x+sw,ey=e.y+Math.sin(t*.02)*3;
   fbox(e.x-70,top-6,140,26,15168,'#56677e',5);for(let i=0;i<5;i++)fillCirc(e.x-56+i*28,top+7,3.5,15169+i,'#8d9cad');   // the plate in the ceiling
   stroke(26,INK);x.lineCap='butt';x.beginPath();x.moveTo(e.x,top+18);x.quadraticCurveTo(e.x-sw*.5,(top+ey)/2,ex,ey-64);x.stroke();
@@ -12229,6 +12272,316 @@ BOOKS.push({title:"Nana Pip's story",secret:1,col:'#d9d4cc',pages:[
   {txt:'But some people learned to read again, and to do sums, and to knit. And they built little towns... just like this one.'}]});
 const PIPBOOK=BOOKS.length-1;
 BOOKS[PIPBOOK].pages.forEach((p,k)=>{p.anim=1;p.pic=()=>PTPAGES[k](TRIP&&TRIP.dest==='book'?TRIP:{pt:400,t:400});});
+/* ======================= (v51) the three old keys =======================
+   one at a time, three townsfolk come up to Gaby and ask her to find something they lost. it's always somewhere along
+   the main street (one of six spots, out in the open) and it sparkles. bring it back, and they give her a shiny old key:
+   everybody knows how much she loves old things. three keys... and the great round door in Wobble's lair has three keyholes.
+   these are the only things you find lying about now, so they feel special. */
+const KQ={r:0,st:'wait',T:1500,ask:null,k:null,spot:-1,keys:0,lairSeen:0};
+const KQSPOTS=[[1290,'by the two houses'],[2080,'under the playhouse'],[3700,'by the plane steps'],[5640,'by the library'],[7700,'by the disco truck'],[10150,'in the playground']];
+const KQOBJ=[['shell','my lucky shell'],['crown','my party crown'],['balloon','my red balloon'],['duck','my rubber duck'],['starit','my shiny star'],['ball','my bouncy ball']];
+const KQASK=['pip','olive','sunny','hal','rafi','sami','kit','lou'];
+function oldKey(px,py,s,glint){x.save();x.translate(px,py);x.scale(s,s);stroke(3.5);x.fillStyle='#e0b25e';
+  x.beginPath();x.arc(0,-14,9,0,7);x.fill();x.stroke();x.fillStyle='#2c3346';x.beginPath();x.arc(0,-14,3.5,0,7);x.fill();
+  x.fillStyle='#e0b25e';x.fillRect(-2.5,-5,5,24);x.strokeRect(-2.5,-5,5,24);x.fillRect(2.5,10,6,4);x.strokeRect(2.5,10,6,4);x.fillRect(2.5,16,4,3);x.strokeRect(2.5,16,4,3);
+  if(glint&&t%80<20){x.fillStyle='#fffdf4';x.beginPath();x.arc(-4,-17,2,0,7);x.fill();}x.restore();}
+function kqItem(){return ITEMS.find(o=>o.kq)||BAG.find(o=>o.kq);}
+function kqPick(){const used=KQ.used||[],
+    asks=KQASK.filter(id=>{const n=NPC.find(q=>q.id===id);return n&&!n.away&&!zoneAt(n.home||n.x)&&used.indexOf(id)<0;}),
+    objs=KQOBJ.filter(o=>used.indexOf(o[0])<0);
+  if(!asks.length||!objs.length)return false;
+  const r=a=>a[(Math.random()*a.length)|0];KQ.ask=r(asks);KQ.k=r(objs)[0];KQ.spot=(Math.random()*KQSPOTS.length)|0;
+  if(KQ.spot===KQ.lastSpot)KQ.spot=(KQ.spot+1)%KQSPOTS.length;KQ.lastSpot=KQ.spot;KQ.used=used.concat([KQ.ask,KQ.k]);return true;}
+function kqTick(){
+  if(KQ.loadClean){KQ.loadClean=0;litter(true);}
+  if(t%30===0)litter(false);
+  if(KQ.r>=3||!started)return;const n=NPC.find(q=>q.id===KQ.ask);
+  if(KQ.st==='wait'){if(!SCRIPT.busy&&!TRIP&&!flying&&!STORY.wait&&--KQ.T<=0){if(kqPick())KQ.st='ask';else KQ.T=600;}return;}
+  if(KQ.st==='ask'){if(!n){KQ.st='wait';KQ.T=300;return;}
+    if(!zid()&&!flying&&!TRIP&&chFree()&&!SCRIPT.busy&&dayFree()&&!n.away&&Math.abs(n.x-P.x)<VW*.55)chGo('kq_ask');return;}
+  if(KQ.st==='hunt'){if(n&&!n.wish&&!giving)n.wish={k:KQ.k,why:KQOBJ.find(o=>o[0]===KQ.k)[1]};
+    if(!kqItem()&&!giving&&CH.step!=='kq_thanks'){const sp=KQSPOTS[KQ.spot];ITEMS.push({kind:KQ.k,x:sp[0],y:GY,kq:1,col:KQ.k==='balloon'?TOMATO:undefined});}}}
+async function kqAsk(){const n=NPC.find(q=>q.id===KQ.ask),obj=KQOBJ.find(o=>o[0]===KQ.k),sp=KQSPOTS[KQ.spot];
+  if(!n){CH.step=null;return;}cine(1);n.kqHold=1;
+  const side=n.x<P.x?-1:1,goal=P.x+side*110;await until(()=>{const d=goal-n.x;if(Math.abs(d)<4){n.dir=-side;return true;}n.x+=Math.sign(d)*3;n.dir=Math.sign(d);n.walk=(n.walk||0)+.26;return false;});
+  P.face=side;n.dir=-side;
+  await line(n.id,'Gaby! oh, Gaby, I need your help!');
+  await line(n.id,'I lost '+obj[1]+'! I think I left it '+sp[1]+'...');
+  await line(n.id,'could you find it for me? please?');
+  await line('gaby','I’ll find it!');
+  n.kqHold=0;n.kqStay={x:n.x};n.wish={k:KQ.k,why:obj[1]};KQ.st='hunt';   // they wait right here for her
+  const sp0=KQSPOTS[KQ.spot];if(!kqItem())ITEMS.push({kind:KQ.k,x:sp0[0],y:GY,kq:1});
+  CH.step=null;cine(0);writeSave();}
+async function kqThanks(){const n=NPC.find(q=>q.id===KQ.ask),obj=KQOBJ.find(o=>o[0]===KQ.k);cine(1);
+  puff(n.x,n.y-110,14,'heart');tune([523,659,784,1046,1318],80,'triangle');
+  await line(n.id,obj[1].replace(/^my/,'my')+'! you found it! thank you, Gaby!');
+  await line(n.id,'and look what I found the other day... a shiny old key!');
+  await line(n.id,'everybody knows how much you love old things. it’s yours!');
+  n.kqStay=null;for(let i=ITEMS.length-1;i>=0;i--)if(ITEMS[i].kq)ITEMS.splice(i,1);KQ.keys++;KQ.r++;KQ.st='wait';KQ.T=60*80;KQ.ask=null;KQ.k=null;giving=null;mark('wish');mark('oldkey');if(KQ.keys>=3)mark('wish5');
+  puff(P.x,P.y-120,16,'star');tune([659,784,988,1318],110,'triangle');bagSig='';
+  await line('gaby',KQ.keys===1?'an old key! I wonder what it opens...':KQ.keys===2?'two old keys! they look like they go together...':'three old keys! I wonder what they open...');
+  if(KQ.keys>=3&&LAIR.known)await line('gaby','...the great round door in Wobble’s lair! it has three little keyholes!');
+  if(KQ.pickGo){KQ.pickGo=0;await line('gaby','let’s go and try them!');fadeT=24;goTo(LSEAL-150,GY);P.face=1;LAIR.wob.vis=1;await frames(30);CH.step=null;chGo('lair_open');return;}   // (v51) from the story list: straight on to the door
+  CH.step=null;cine(0);writeSave();}
+async function lairOpen(){cine(1);P.face=1;const s=LSEAL;
+  LAIR.wob.vis=0;cast('wobble',{type:'duck',d:DK.wobble,x:LAIR.wob.x,y:GY,zone:'lair',face:-1,pitch:760});
+  await walk('wobble',s+40,3);(CAST.wobble||{}).face=-1;
+  await line('wobble','Gaby! are those... OLD KEYS? one, two, THREE?!');
+  cast('finn',{type:'duck',d:DK.finn,x:s-620,y:GY,zone:'lair',face:1});cast('nugget',{type:'duck',d:DK.nugget,x:s-680,y:GY,zone:'lair',face:1});
+  await line('finn','ARR! did somebody say... THREE KEYS?');
+  await Promise.all([walk('finn',s+110,7),walk('nugget',s-230,6),gabyTo(s-110)]);
+  (CAST.finn||{}).face=-1;(CAST.nugget||{}).face=1;P.face=1;
+  await line('gaby','one for me, one for Wobble, and one for Captain Finn!');
+  await walk('wobble',s,2);(CAST.wobble||{}).face=1;
+  for(let i=0;i<3;i++){LAIR.keyIn=i+1;tone(700+i*120,.08,'triangle',.04);await frames(14);}
+  await line('nugget','ready? one...');await line('nugget','two...');await line('nugget','THREEEE!');
+  for(let f=0;f<=30;f++){LAIR.turn=f/30;if(f%10===0)crunch(.12,.05);await frames(1);}
+  slide(50,120,2,'sawtooth',.03);for(let f=0;f<60;f++){LAIR.seal=120;await frames(1);}
+  KQ.used=KQ.used||[];LAIR.keyIn=0;LAIR.turn=0;
+  for(let f=0;f<=120;f++){LAIR.openT=f;if(f%20===0)crunch(.2,.06);await frames(1);}
+  LAIR.open=1;KQ.keys=0;bagSig='';mark('rounddoor');
+  await line('wobble','...whoa.');
+  await line('finn','ARR... it’s very dark in there.');
+  await line('gaby','what’s in there...?');
+  await giantWakes();}
+/* (v51) behind the door: a giant robot, so big you only see its feet. the eye on the stalk was its eye all along. */
+async function giantWakes(){const s=LSEAL;
+  slide(40,70,2,'sine',.05);for(let f=0;f<80;f++){LAIR.stir=Math.sin(f*.5)*(1-f/80)*6;if(f%20===0)crunch(.25,.05);await frames(1);}LAIR.stir=0;
+  LAIR.eyesOn=1;
+  await line('giant','...hello?');
+  await line('nugget','EEP!');
+  await line('giant','do not be afraid, little ones. I am only very big... and very sleepy.');
+  await line('giant','my eye has been watching you. you are kind.');
+  await line('gaby','Nana Pip said not to wake up the robots...');
+  await line('giant','I am already awake. I only want to go home.');
+  await line('giant','long ago, all my friends flew away to the robot planet. I fell asleep... and I missed the rocket.');
+  await line('wobble','oh no!');
+  await line('giant','there is an old launch place, far away by the sea. will you help me find it?');
+  await line('gaby','yes! we can help!');
+  await line('finn','ARR! a GIANT robot adventure!');
+  await line('giant','then climb up, little ones. hold on tight!');
+  fadeT=30;await frames(20);['finn','nugget','wobble'].forEach(k=>uncast(k));
+  await new Promise(r=>m7Start(r));
+  await launchScene();
+  ['finn','nugget','wobble'].forEach(k=>uncast(k));LAIR.wob.vis=1;LAIR.wob.x=s-260;LAIR.gone=1;
+  goTo(1290,GY);P.face=1;cast('wobble',{type:'duck',d:DK.wobble,x:1400,y:GY,face:-1,pitch:760});cast('nugget',{type:'duck',d:DK.nugget,x:1460,y:GY,face:-1,s:.8});
+  await frames(30);
+  await line('wobble','that was the BEST day. ...I’m hungry.');
+  await line('nugget','me too!');
+  await line('gaby','I wonder where Captain Finn is...');
+  cast('finn',{type:'duck',d:DK.finn,x:P.x-700,y:GY,face:1,spd:1.6});await walk('finn',P.x-120,1.6);
+  await line('finn','*puff*... ARR... *puff*... worth it.');
+  await frames(20);['wobble','nugget','finn'].forEach(k=>uncast(k));mark('giantflew');
+  CH.step=null;cine(0);writeSave();}
+function litter(all){   // (v51) things made along the way don't pile up: away from Gaby (or in another room), they're gone
+  if(!all&&(!dayFree()||SCRIPT.busy||TRIP||CH.step||flying))return;
+  const held=P.held!=null?ITEMS[P.held]:null,keep=o=>o===held||o.kq||o.sid||followers.indexOf(o)>=0||['cat','bunny','teddy','robot','bolty','sprout','flower','kitty','puppy'].indexOf(o.kind)>=0;
+  const far=o=>all||(zoneAt(o.x)||{id:''}).id!==(zoneAt(P.x)||{id:''}).id||Math.abs(o.x-P.x)>VW*1.2||Math.abs(o.y-P.y)>420;
+  let ch=false;for(let i=ITEMS.length-1;i>=0;i--){const o=ITEMS[i];if(!keep(o)&&far(o)){ITEMS.splice(i,1);ch=true;}}
+  if(ch&&held)P.held=ITEMS.indexOf(held);}
+FEATURE('keys',{
+  steps:{kq_ask:()=>kqAsk(),kq_thanks:()=>kqThanks(),lair_open:()=>lairOpen()},
+  finds:['oldkey','rounddoor'],labels:{oldkey:'got a shiny old key',rounddoor:'opened the great round door'},
+  stories:[{id:'oldkeys',name:'someone asks Gaby to find a lost thing, and gives her a shiny old key',needs:'nothing',
+     trigger:[{fn(){KQ.r=0;KQ.keys=0;KQ.used=[];KQ.st='wait';KQ.T=1;}},{until:()=>KQ.st==='ask',max:60},
+       {fn(){const n=NPC.find(q=>q.id===KQ.ask);goTo(n.x+200,GY);}},{until:()=>KQ.st==='hunt',max:900},
+       {fn(){const i=ITEMS.findIndex(q=>q.kq);const o=ITEMS.splice(i,1)[0];BAG.push(o);const n=NPC.find(q=>q.id===KQ.ask);goTo(n.x+30,GY);}},{until:()=>KQ.keys===1&&!CH.step,max:900}],
+     done:()=>KQ.keys===1&&KQ.st==='wait'&&!ITEMS.some(q=>q.kq),expect:['oldkey']},
+    {id:'rounddoor',name:'three old keys open the great round door in Wobble’s lair',needs:'3 old keys',
+     trigger:[{fn(){KQ.keys=3;LAIR.known=1;LAIR.met=1;LAIR.lit=1;LAIR.told=1;LAIR.wob.vis=1;goTo(LSEAL-150,GY);}},{do:'lairseal'},{until:()=>M7.on,max:2500},
+       {fn(){M7.x=0;M7.z=M7GOAL.z-600;}},{until:()=>!!LAIR.robotHome&&!CH.step,max:3000}],
+     done:()=>!!LAIR.open&&!!LAIR.gone&&!!LAIR.robotHome&&KQ.keys===0&&!CAST.finn&&!M7.on,expect:['rounddoor','giantflew']}],
+  tick:kqTick,
+  drawWorld:()=>{const o=ITEMS.find(q=>q.kq);if(o&&t%50<25){x.save();x.globalAlpha=.8;star(o.x+18,o.y-40-Math.sin(t*.1)*4,7,77);x.restore();}},
+  save:()=>({g:LAIR.gone|0,h:LAIR.robotHome|0,r:KQ.r,st:KQ.st==='ask'?'wait':KQ.st,a:KQ.ask,k:KQ.k,sp:KQ.spot,n:KQ.keys,u:KQ.used||[],ls:KQ.lairSeen|0,o:LAIR.open|0}),
+  load:o=>{if(!o)KQ.loadClean=1;o=o||{};KQ.r=o.r|0;   // a save from before the keys: tidy away the old clutter once
+   KQ.st=o.st||'wait';KQ.ask=o.a||null;KQ.k=o.k||null;KQ.spot=o.sp==null?-1:o.sp;KQ.keys=o.n|0;KQ.used=o.u||[];KQ.lairSeen=o.ls|0;LAIR.open=o.o|0;LAIR.gone=o.g|0;LAIR.robotHome=o.h|0;LAIR.openT=LAIR.open?120:0;
+    if(KQ.st==='ask'){KQ.st='wait';KQ.T=600;}KQ.T=Math.max(KQ.T,600);
+    if(KQ.st==='hunt'){const n=NPC.find(q=>q.id===KQ.ask);const ob=KQOBJ.find(q=>q[0]===KQ.k);if(n&&ob){n.wish={k:KQ.k,why:ob[1]};n.kqStay={x:Math.max(0,n.home||n.x)};}else{KQ.st='wait';}}}
+});
+/* ======================= (v51) riding the giant: steer it to the old launch place =======================
+   a windscreen view like the plane's, but you steer: ◀ ▶ to turn, it always walks on. the ruins (craters, vine towers),
+   then palm trees, then two pyramids, then the launch place by the sea. bumping into things just turns you round them;
+   a little star at the top always points the way. */
+const M7={on:0,t:0,x:0,z:0,a:0,v:0,step:0,done:null};const M7GOAL={x:0,z:9200};
+const M7OBJ=(()=>{const L=[];let i=0;
+  for(;i<10;i++)L.push({k:'tower',x:(rp(i*7+1)-.5)*3600,z:500+rp(i*7+2)*2700,r:110,s:rp(i*7+3)});
+  for(let j=0;j<34;j++)L.push({k:'palm',x:(rp(j*5+300)-.5)*3800,z:3300+rp(j*5+301)*2800,r:50,s:rp(j*5+302)});
+  L.push({k:'pyr',x:-950,z:6900,r:420,s:1},{k:'pyr',x:1150,z:7500,r:330,s:.75});
+  return L.filter(o=>Math.abs(o.x)>260||o.k==='pyr');})();
+// (v51) things to see on the way, big enough to spot from way up high (we never stop):
+// a trail of old giant footprints full of flowers, a herd of giraffes in the palms, and Gaby's own town, with tiny people waving
+const M7STEPS=[...Array(34)].map((_,i)=>{const z=900+i*240;return{x:Math.sin(z*.0009)*520+(i%2?95:-95),z,i};});
+const M7HERD=[...Array(6)].map((_,i)=>({x:820+rp(i+900)*520,z:4300+i*170+rp(i+910)*90,s:.9+rp(i+920)*.5,ph:i*1.3}));
+const M7TOWN={x:-1150,z:1700};
+const M7SAYS=[{z:700,near:()=>Math.abs(M7.x-M7TOWN.x)<2600,who:0,txt:'look! it’s our town! hi everybody!'},{z:820,who:-110,txt:'they look like little ants!'},
+  {z:1250,who:999,txt:'my old friend walked here... long, long ago.'},{z:1450,who:0,txt:'the footprints are full of flowers!'},
+  {z:4150,who:-190,txt:'GIRAFFES! hi giraffes!'},{z:4350,who:110,txt:'ARR... mind yer big feet, matey!'}];
+const M7CRATER=[...Array(10)].map((_,i)=>({x:(rp(i*3+700)-.5)*3400,z:400+rp(i*3+701)*2700,r:160+rp(i*3+702)*220}));
+function m7Start(done){Object.assign(M7,{on:1,t:0,x:0,z:0,a:0,v:0,step:0,done,said:0,say:null});document.body.classList.add('drive');}
+function m7Tick(){if(!M7.on)return;M7.t++;
+  if(key.left)M7.a-=.024;if(key.right)M7.a+=.024;
+  M7.v=Math.min(6.2,M7.v+.08);const nx=M7.x+Math.sin(M7.a)*M7.v,nz=M7.z+Math.cos(M7.a)*M7.v;M7.x=nx;M7.z=nz;
+  for(const o of M7OBJ.concat(M7HERD.map(g=>({x:g.x,z:g.z,r:45})))){const dx=M7.x-o.x,dz=M7.z-o.z,d=Math.hypot(dx,dz);if(d<o.r){M7.x=o.x+dx/d*o.r;M7.z=o.z+dz/d*o.r;}}   // bump: slide round it
+  if(M7.say&&++M7.say.t>200)M7.say=null;
+  const nx7=M7SAYS[M7.said];if(nx7&&M7.z>nx7.z){M7.said++;if(!nx7.near||nx7.near())M7.say={who:nx7.who,txt:nx7.txt,t:0};if(nx7.who===999)tone(70,.6,'sine',.05);}
+  for(const g of M7HERD){g.x+=Math.sin(M7.t*.004+g.ph)*.6;}
+  if(Math.abs(M7.x)>2300)M7.a+=(Math.sign(-M7.x)*.02);if(M7.z<0)M7.z=0;
+  const st=Math.floor(M7.step+=M7.v*.012);if(st!==M7.lastStep){M7.lastStep=st;tone(58,.22,'sine',.07);crunch(.06,.02);}
+  if(Math.hypot(M7.x-M7GOAL.x,M7.z-M7GOAL.z)<520||M7.t>60*150){M7.on=0;document.body.classList.remove('drive');const d=M7.done;M7.done=null;if(d)d();}}
+const M7FOG=[223,232,216],hexRGB=h=>[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)];
+const M7C={sea:hexRGB('#8cc3dc'),wet:hexRGB('#f3e6c2'),g1:hexRGB('#b5cf95'),g2:hexRGB('#a9c788'),s1:hexRGB('#ecd9a4'),s2:hexRGB('#e2cc94'),cr:hexRGB('#c9dcab'),cb:hexRGB('#8fb070')},M7T=[0,0,0];
+function m7GroundRGB(wx,wz){const C=M7C,sw=Math.sin(wx*.004)*120;if(wz>9550+sw)return C.sea;if(wz>9400+sw)return C.wet;
+  if(wz<3300)for(const k of M7CRATER){const dx=wx-k.x,dz=wz-k.z,d2=dx*dx+dz*dz;if(d2<k.r*k.r)return d2>k.r*k.r*.67?C.cr:C.cb;}
+  const sand=Math.max(0,Math.min(1,(wz-3600)/2400)),ch=((Math.floor(wx/260)+Math.floor(wz/260))&1),a=ch?C.g1:C.g2,b=ch?C.s1:C.s2;
+  M7T[0]=a[0]+(b[0]-a[0])*sand;M7T[1]=a[1]+(b[1]-a[1])*sand;M7T[2]=a[2]+(b[2]-a[2])*sand;return M7T;}
+function m7Ground(wx,wz){if(wz>9550+Math.sin(wx*.004)*120)return'#8cc3dc';
+  if(wz>9400+Math.sin(wx*.004)*120)return'#f3e6c2';
+  const sand=Math.max(0,Math.min(1,(wz-3600)/2400)),ch=((Math.floor(wx/260)+Math.floor(wz/260))&1);
+  let c=lerpCol(ch?'#b5cf95':'#a9c788',ch?'#ecd9a4':'#e2cc94',sand);
+  if(wz<3300)for(const k of M7CRATER){const d=Math.hypot(wx-k.x,wz-k.z);if(d<k.r){c=d>k.r*.82?'#c9dcab':'#8fb070';break;}}
+  return c;}
+function m7Draw(){const W=innerWidth,H=innerHeight,f=H*.95,bob=Math.abs(Math.sin(M7.step*Math.PI))*10,hor=H*.42+bob,camY=170;
+  const ca=Math.cos(M7.a),sa=Math.sin(M7.a);
+  x.setTransform(DPR,0,0,DPR,0,0);
+  const sea=Math.max(0,Math.min(1,(M7.z-6500)/2500)),g=x.createLinearGradient(0,0,0,hor);g.addColorStop(0,lerpCol('#9fc6ea','#7fb8e6',sea));g.addColorStop(1,'#eef4f8');x.fillStyle=g;x.fillRect(0,0,W,H);
+  pgSun(W*.78-M7.a*300,H*.12);
+  x.fillStyle=lerpCol('#cfdfc9','#e9dcb4',Math.max(0,Math.min(1,(M7.z-3000)/3000)));x.beginPath();x.moveTo(0,hor+2);for(let X=0;X<=W+20;X+=20)x.lineTo(X,hor-20-14*Math.sin((X+M7.a*800)*.01+1)-8*Math.sin((X+M7.a*800)*.031));x.lineTo(W,hor+2);x.fill();
+  // the ground: stripes rushing by, like the plane rides (smooth and cheap); the sea and sand go by how far along we are
+  for(let y=Math.ceil(hor);y<H+3;y+=3){const zr=camY*f/(y-hor+.5),wz=M7.z+zr*ca,band=Math.floor(wz/60)&1,sh=Math.sin((M7.x+zr*sa)*.004)*120;
+    let c;if(zr>9000)c='#dfe8d8';else if(wz>9550+sh)c=band?'#8cc3dc':'#84bdd7';else if(wz>9400+sh)c='#f3e6c2';
+    else{const sand=Math.max(0,Math.min(1,(wz-3600)/2400));c=lerpCol(band?'#a9cf86':'#9cc47a',band?'#ecd9a4':'#e2cc94',sand);}
+    x.fillStyle=c;x.fillRect(0,y,W,3);}
+  const proj=(wx,wz)=>{const dx=wx-M7.x,dz=wz-M7.z,xr=dx*ca-dz*sa,zr=dx*sa+dz*ca;if(zr<40)return null;const k=f/zr;return{x:W/2+xr*k,y:hor+camY*k,k,zr};};
+  {const ringE=(k,rx,rz,col,n)=>{const P=[];n=n||28;for(let i=0;i<n;i++){const an=i/n*Math.PI*2,dx=k.x+Math.cos(an)*rx-M7.x,dz=k.z+Math.sin(an)*rz-M7.z;P.push([dx*ca-dz*sa,dx*sa+dz*ca]);}
+      const N=60,C=[];for(let i=0;i<P.length;i++){const A=P[i],B=P[(i+1)%P.length];if(A[1]>=N)C.push(A);if((A[1]>=N)!==(B[1]>=N)){const u=(N-A[1])/(B[1]-A[1]);C.push([A[0]+(B[0]-A[0])*u,N]);}}
+      if(C.length<3)return;x.fillStyle=col;x.beginPath();C.forEach(([xr,zr],i)=>{const kk=f/zr,X=W/2+xr*kk,Y=hor+camY*kk;i?x.lineTo(X,Y):x.moveTo(X,Y);});x.closePath();x.fill();},ring=(k,r,col)=>ringE(k,r,r,col);
+    for(const k of M7CRATER){const dz=(k.x-M7.x)*sa+(k.z-M7.z)*ca;if(dz<-k.r||dz>6000)continue;ring(k,k.r,'#c9dcab');ring(k,k.r*.82,'#8fb070');}
+    for(const k of M7STEPS){const dz=(k.x-M7.x)*sa+(k.z-M7.z)*ca;if(dz<-200||dz>3800)continue;const sand=k.z>3600;
+      ringE(k,62,120,sand?'#cdb27a':'#7f9e63');ringE({x:k.x,z:k.z+150},40,34,sand?'#cdb27a':'#7f9e63');   // a big foot and its toe
+      for(let j=0;j<5;j++){const p=proj(k.x+(rp(k.i*9+j)-.5)*80,k.z+(rp(k.i*9+j+5)-.5)*170);if(p)fillCirc(p.x,p.y,Math.max(1.5,9*p.k),k.i*9+j,['#f7d36b','#f39bb0','#f7f0f6','#c79be6'][j%4]);}}}
+  const L=M7OBJ.concat([{k:'goal',x:M7GOAL.x,z:M7GOAL.z},{k:'town',x:M7TOWN.x,z:M7TOWN.z}],M7HERD.map(g=>({k:'raffe',x:g.x,z:g.z,g}))).map(o=>({o,p:proj(o.x,o.z)})).filter(q=>q.p&&(q.p.zr<7000||q.o.k==='town')&&q.p.x>-400&&q.p.x<W+400).sort((a,b)=>b.p.zr-a.p.zr);
+  const nt=false;L.forEach(({o,p},i)=>{const sc=p.k*2.2;if(sc>3.2&&o.k!=='goal')return;x.save();x.translate(p.x,p.y);x.scale(sc,sc);if(sc>2.4)x.globalAlpha=Math.max(0,(3.2-sc)/.8);   // very close things fade out (and are cheap)
+    if(o.k==='tower'){const tk=(o.s*5|0)%5,T=towerSpec(tk,0),cv=towerArt(tk,0,nt);x.drawImage(cv,-T.w/2-30,-T.h-40,T.w+60,T.h+70);}
+    else if(o.k==='palm'){if(!M7.palm){const c=document.createElement('canvas');c.width=360;c.height=420;const keep=x;x=c.getContext('2d');x.scale(2,2);x.translate(90,190);   // drawn once, then stamped
+        stroke(6,'#8a6a3e');x.beginPath();x.moveTo(0,0);x.quadraticCurveTo(8,-50,0,-100);x.stroke();x.fillStyle='#7fb069';
+        for(let j=0;j<5;j++){x.save();x.translate(0,-100);x.rotate(-1.4+j*.7);x.beginPath();x.ellipse(28,0,30,9,0,0,7);x.fill();stroke(3);x.stroke();x.restore();}x=keep;M7.palm=c;}
+      x.drawImage(M7.palm,-90,-190,180,210);}
+    else if(o.k==='pyr')egPyramid(0,0,260*o.s,o.s>.9?1:2);
+    else if(o.k==='goal')launchSite(0,0,.55,0);
+    else if(o.k==='raffe')drawGiraffe(0,0,{s:o.g.s*.4,face:Math.cos(M7.t*.004+o.g.ph)>0?1:-1,walk:M7.t*.15+o.g.ph,shadow:false});
+    else if(o.k==='town')m7Town();
+    x.restore();});
+  // the way: a little star at the top, pointing to the launch place
+  {const dx=M7GOAL.x-M7.x,dz=M7GOAL.z-M7.z,rel=Math.atan2(dx*ca-dz*sa,dx*sa+dz*ca),ax=W/2+Math.max(-W*.36,Math.min(W*.36,rel*W*.6)),ay=H*.1;
+    x.save();x.globalAlpha=.85;star(ax,ay+Math.sin(t*.1)*4,12,777);x.restore();if(Math.abs(rel)>.35){x.fillStyle=MUSTARD;x.beginPath();const d=Math.sign(rel);x.moveTo(ax+d*30,ay);x.lineTo(ax+d*16,ay-10);x.lineTo(ax+d*16,ay+10);x.fill();stroke(3);x.stroke();}}
+  // inside the giant's head: a big round window, and Gaby and the ducks on the bench (drawn once per screen size)
+  {const key=W+'x'+H;if(M7.ovk!==key){M7.ovk=key;const c=M7.ov||(M7.ov=document.createElement('canvas'));c.width=W*DPR;c.height=H*DPR;const keep=x;x=c.getContext('2d');x.setTransform(DPR,0,0,DPR,0,0);
+  x.fillStyle='#5d6a78';x.beginPath();x.rect(0,0,W,H);x.ellipse(W/2,H*.44,W*.47,H*.4,0,0,7);x.fill('evenodd');
+    stroke(10);x.beginPath();x.ellipse(W/2,H*.44,W*.47,H*.4,0,0,7);x.stroke();for(let i=0;i<14;i++){const a=i/14*Math.PI*2;fillCirc(W/2+Math.cos(a)*W*.47,H*.44+Math.sin(a)*H*.4,5,7800+i,'#8d9cad');}
+    const hb=H*.92,hs=Math.min(1.2,H/520);x.save();x.translate(W/2,hb);x.scale(hs,hs);
+    x.save();x.translate(0,-40);head(0,0,26,1.6,1211,gabyO({hat:null}));x.restore();
+    drawDuck(-110,0,Object.assign({},DK.wobble,{s:1.2,face:1}));drawDuck(110,0,Object.assign({},DK.finn,{s:1.2,face:-1}));drawDuck(-190,6,Object.assign({},DK.nugget,{s:.9,face:1}));x.restore();
+    x=keep;}
+    x.setTransform(1,0,0,1,0,0);x.drawImage(M7.ov,0,0);x.setTransform(DPR,0,0,DPR,0,0);}
+  if(M7.say){const q=M7.say,hs=Math.min(1.2,H/520),a=Math.min(1,q.t/8,(200-q.t)/20);
+    if(q.who===999)bubble(W/2,H*.3,q.txt,a);else bubble(W/2+q.who*hs,H*.92-(q.who===0?120:80)*hs,q.txt,a);}
+  if(M7.t<240){x.fillStyle=PAPER;const tx=matchMedia('(pointer:coarse)').matches?'◀ ▶ steer the big robot!':'◀ ▶ steer the big robot!  follow the star!';x.font='700 '+Math.min(24,W/26)+'px '+PF;
+    const w=x.measureText(tx).width+30;x.fillRect(W/2-w/2,H*.18,w,40);stroke(4);x.strokeRect(W/2-w/2,H*.18,w,40);x.fillStyle=INK;x.textAlign='center';x.fillText(tx,W/2,H*.18+28);}}
+function m7Town(){if(!M7.town){M7.town=[0,1].map(wv=>{const c=document.createElement('canvas');c.width=1400;c.height=520;const keep=x;x=c.getContext('2d');x.scale(2,2);x.translate(350,250);
+      const cols=['#d49a86','#9fb0c8','#f0c987','#b49ac7','#8fb3a0','#e8a0a8'];
+      for(let i=0;i<6;i++){const hx=-300+i*104,hw=88,hh=70+rp(i+60)*40;fbox(hx,-hh,hw,hh,7100+i,cols[i],4);x.fillStyle='#b5523e';x.beginPath();x.moveTo(hx-6,-hh);x.lineTo(hx+hw/2,-hh-36);x.lineTo(hx+hw+6,-hh);x.closePath();x.fill();stroke(4);x.stroke();
+        fbox(hx+14,-hh+16,22,20,7110+i,'#e6f1f5',3);fbox(hx+hw-36,-hh+16,22,20,7120+i,'#e6f1f5',3);fbox(hx+hw/2-10,-34,20,34,7130+i,'#8a5a3a',3);}
+      x.fillStyle='#b5cf95';x.fillRect(-320,0,660,12);
+      for(let i=0;i<9;i++){x.save();x.translate(-280+i*68,8);x.scale(.42,.42);const n=NPC[(i*3)%NPC.length]||{};figure(0,0,{look:n.look,shirt:n.shirt,hair:n.hair,fill:n.skin,seed:300+i,arms:(i+wv)%2?'up':'wave',face:1});x.restore();}
+      x=keep;return c;});}
+  x.drawImage(M7.town[(M7.t>>4)&1],-350,-250,700,260);}
+/* the launch place, as a scene: the giant thanks them, takes the old rocket on its back, and flies home */
+const LS={W:1000,H:600};
+async function launchScene(){const T0=TRIP;TRIP={dest:'launch',t:0,says:[],fade:30,g:{x:60,lift:0,fly:0,fire:0,look:0},leaves:[],car:null,
+    pos:{gaby:{x:300,y:520,v:1,s:1,face:1},wobble:{x:200,y:520,v:1,s:1,face:1},finn:{x:390,y:520,v:1,s:1,face:-1},nugget:{x:130,y:524,v:1,s:.8,face:1}},
+    lady:id=>{const i=NPC.findIndex(q=>q.id===id),n=NPC[i]||{};return{person:1,look:n.look,shirt:n.shirt,fill:n.skin,hair:n.hair,seed:4455+i*37,y:520};}};const T=TRIP;
+  try{
+  await frames(50);
+  await line('giant','there it is... the old launch place.');
+  await line('gaby','it’s all covered in vines!');
+  await line('giant','and the old boosters are still here. they waited for me.');
+  for(let f=0;f<120;f++){T.g.x+=(560-T.g.x)*.04;await frames(1);}
+  for(let f=0;f<=90;f++){T.g.lift=f/90;if(f%15===0){crunch(.1,.04);for(let i=0;i<4;i++)T.leaves.push({x:640+Math.random()*60,y:300+Math.random()*200,vx:(Math.random()-.5)*4,vy:-Math.random()*3,t:0});}await frames(1);}
+  await line('giant','thank you, Gaby. thank you, little ducks. I will never forget you.');
+  await line('wobble','will you come back and visit?');
+  await line('giant','look up at the stars sometimes. I will be waving.');
+  T.g.fire=1;slide(50,180,3,'sawtooth',.05);
+  for(let f=0;f<=200;f++){T.g.fly=Math.pow(f/200,1.6);if(f%8===0)crunch(.08,.03);await frames(1);}
+  T.g.gone=1;
+  await line('gaby','bye bye, big robot!');
+  await line('nugget','BYEEEEE!');
+  await line('finn','ARR... I’m not crying. it’s just sea spray.');
+  await line('gaby','um... how do we get home?');
+  await line('wobble','walk...?');
+  await line('nugget','my legs are TINY.');
+  // HONK! the town car, all the way out here. the grannies followed the giant footprints.
+  tone(330,.25,'square',.03);setTimeout(()=>tone(330,.25,'square',.03),300);
+  const C=T.car={x:-260,face:1,b:0};slide(120,240,1.2,'sawtooth',.03);
+  for(let f=0;f<=70;f++){const u=f/70;C.x=-260+(1-Math.pow(1-u,2.4))*780;if(f>55&&f%3===0)crunch(.06,.03);await frames(1);}
+  const P2=T.pos;[['pip',600],['hush',680],['bec',760]].forEach(([id,xx],i)=>{P2[id]=Object.assign(T.lady(id),{x:C.x+40,v:1,s:1,face:-1,tx:xx});});
+  for(let f=0;f<40;f++){['pip','hush','bec'].forEach(id=>{const p=P2[id];p.x+=(p.tx-p.x)*.12;p.walk=(p.walk||0)+.2;});await frames(1);}
+  await line('pip','THERE you are! we followed the giant footprints all the way from the hollow!');
+  await line('hush','all the way to the SEA... on a ROBOT!');
+  await line('bec','Captain Finn. was this your idea?');
+  await line('finn','arr... it was a very GOOD idea...?');
+  await line('pip','leading little ones off to the end of the world! no grown-up! no snacks!');
+  await line('nugget','there WERE no snacks.');
+  await line('pip','everybody in the car. NOW.');
+  // in they go... and in... and in. it's a very small car.
+  for(const id of ['nugget','wobble','gaby','bec','hush','pip']){const p=P2[id],x0=p.x,y0=p.y;tone(500+Math.random()*300,.1,'triangle',.03);
+    for(let f=0;f<=18;f++){const u=f/18;p.x=x0+(C.x-10-x0)*u;p.y=y0-Math.sin(u*Math.PI)*90-u*30;p.s=1-u*.6;await frames(1);}
+    p.v=0;C.b=10;crunch(.08,.03);await frames(6);}
+  await line('finn','...ARR? room for one more?');
+  P2.finn.tx=C.x+120;for(let f=0;f<30;f++){P2.finn.x+=(P2.finn.tx-P2.finn.x)*.1;await frames(1);}
+  await line('pip','not you, Captain. you can WALK home, and think about what you did.');
+  tone(330,.2,'square',.03);
+  C.face=-1;for(let f=0;f<=80;f++){C.x-=f*.25;if(f%6===0)crunch(.05,.02);await frames(1);}
+  await line('finn','...ARR?! wait for meee!');
+  P2.finn.tx=-300;await frames(30);
+  T.fade=-1;await frames(40);
+  }finally{TRIP=T0;fadeT=20;LAIR.robotHome=1;}}
+function launchUpdate(){const T=TRIP;T.t++;T.says.forEach(q=>q.t++);T.says=T.says.filter(q=>q.t<q.life);if(T.fade>0)T.fade--;else if(T.fade<0)T.fade--;
+  T.leaves.forEach(l=>{l.x+=l.vx;l.y+=l.vy;l.vy+=.08;l.t++;});if(T.car&&T.car.b>0)T.car.b--;
+  const fn=T.pos.finn;if(fn.tx!=null&&Math.abs(fn.tx-fn.x)>2){fn.x+=Math.sign(fn.tx-fn.x)*Math.min(3.5,Math.abs(fn.tx-fn.x));fn.face=Math.sign(fn.tx-fn.x);fn.walk=(fn.walk||0)+.25;}T.leaves=T.leaves.filter(l=>l.t<120);actEdge=upEdge=downEdge=grabEdge=false;}
+function launchWho(id){const T=TRIP,g=T.g;if(id==='giant')return g.gone?null:{x:g.x,y:110-g.fly*900};
+  const p=T.pos[id];if(!p)return null;if(!p.v)return T.car?{x:T.car.x,y:400}:null;return{x:p.x,y:p.y-(p.person?150:id==='gaby'?90:50)};}
+function launchDraw(){const T=TRIP,W2=innerWidth,H2=innerHeight,sc=Math.max(W2/LS.W,H2/LS.H)*.98,g=T.g;
+  x.setTransform(DPR,0,0,DPR,0,0);x.fillStyle='#bfe0f2';x.fillRect(0,0,W2,H2);
+  x.save();x.translate(W2/2,H2/2);x.scale(sc,sc);x.translate(-LS.W/2,-LS.H/2-(g.fly>.3?0:0));
+  const sky=x.createLinearGradient(0,0,0,520);sky.addColorStop(0,'#8fc0e8');sky.addColorStop(1,'#eef6fa');x.fillStyle=sky;x.fillRect(-600,-600,LS.W+1200,1130);pgSun(130,80);
+  x.fillStyle='#8cc3dc';x.fillRect(-600,430,LS.W+1200,400);stroke(3,PAPER);for(let i=0;i<10;i++){const wx=((i*130+t*.5)%1300)-150;wave(wx,wx+40,455+(i%3)*18,600+i);}
+  x.fillStyle='#ecd9a4';x.beginPath();x.moveTo(-600,520);x.lineTo(780,520);x.quadraticCurveTo(840,470,900,430);x.lineTo(-600,430);x.closePath();x.fill();
+  x.fillRect(-600,520,1500,400);stroke(5);x.beginPath();x.moveTo(-600,430);x.lineTo(900,430);x.stroke();
+  egPyramid(40,430,120,2);
+  launchSite(640,530,.62,g.lift);
+  T.leaves.forEach(l=>{x.save();x.globalAlpha=1-l.t/120;x.fillStyle='#7fb069';x.beginPath();x.ellipse(l.x,l.y,7,3,l.t*.2,0,7);x.fill();x.restore();});
+  if(!g.gone){x.save();x.translate(0,-g.fly*900);if(g.fly>0){const ex=x.createRadialGradient(g.x,520,10,g.x,520,200);ex.addColorStop(0,'rgba(247,211,107,.6)');ex.addColorStop(1,'rgba(247,211,107,0)');x.fillStyle=ex;x.fillRect(g.x-200,320,400,400);}
+    drawGiant(g.x,530,.33,{eyes:1,booster:g.lift>.5,fire:g.fire,look:-.5});x.restore();}
+  for(let i=0;i<8;i++)if(g.fire&&g.fly<.9){const u=((t*2+i*30)%160)/160;x.save();x.globalAlpha=(1-u)*.7;fillCirc(g.x+(i-4)*24*u,520-g.fly*900+60+u*80,30+u*50,9500+i,'#f3ecd8');x.restore();}
+  if(T.car)drawAuto(T.car.x,527-T.car.b*.6,{col:'#f3ecd9',face:T.car.face,spin:T.car.x*.045});
+  for(const id in T.pos){const p=T.pos[id];if(!p.v)continue;x.save();x.translate(p.x,p.y);x.scale(p.s,p.s);
+    if(p.person)figure(0,0,{look:p.look,shirt:p.shirt,hair:p.hair,fill:p.fill,seed:p.seed,walk:p.walk||0,arms:id==='pip'&&T.says.some(q=>q.who==='pip')?'up':'down',face:p.face,turn:0});
+    else if(id==='gaby')figure(0,0,gabyO({s:.9,face:p.face,arms:g.gone&&!T.car?'wave':'down',hat:null}));
+    else drawDuck(0,0,Object.assign({},DK[id],{s:1,face:p.face,walk:p.walk}));
+    x.restore();}
+  drawSpeech(T.says.map(q=>{const p=launchWho(q.who);return p?{s:q,x:p.x,y:Math.max(60,p.y),txt:q.txt,a:Math.min(1,(q.life-q.t)/30)}:null;}).filter(Boolean),[],{l:0,r:LS.W,t:20});
+  x.restore();
+  if(T.fade>0){x.fillStyle='rgba(246,239,220,'+Math.min(1,T.fade/30)+')';x.fillRect(0,0,W2,H2);}
+  if(T.fade<0){x.fillStyle='rgba(246,239,220,'+Math.min(1,-T.fade/40)+')';x.fillRect(0,0,W2,H2);}}
+function launchSite(px,py,s,lift){x.save();x.translate(px,py);x.scale(s,s);   // the old launch place: a gantry tower and a rocket, all grown over with vines
+  x.fillStyle='#c9c3b8';x.fillRect(-300,-40,600,40);stroke(5);x.strokeRect(-300,-40,600,40);
+  stroke(10,'#8d9cad');rline(140,-40,140,-760,9801,1);rline(230,-40,230,-760,9802,1);for(let y=-100;y>-760;y-=70){stroke(6,'#8d9cad');rline(140,y,230,y-60,9803+y,0);rline(140,y-60,230,y,9804+y,0);}
+  stroke(5,'#5e8a52');for(let i=0;i<6;i++){x.beginPath();x.moveTo(140+i*18,-760+i*40);x.quadraticCurveTo(150+i*10,-400,140+i*16,-60);x.stroke();}
+  if(lift<1)[-150,0].forEach((ox,j)=>{x.save();x.translate(ox,-40);fbox(-60,-560,120,520,9810+j,'#e8e2d4',6);x.fillStyle='#d9654b';x.beginPath();x.moveTo(-60,-560);x.lineTo(0,-660);x.lineTo(60,-560);x.closePath();x.fill();stroke(6);x.stroke();   // two old boosters, side by side
+    x.fillStyle='#86a873';for(let i=0;i<6;i++)x.fillRect(-55+i*20,-560+rp(i+30+j*9)*200,10,120+rp(i+j*9)*200);x.restore();});
+  x.restore();}
+FEATURE('giant',{tick:m7Tick,lock:()=>M7.on>0,finds:['giantflew'],labels:{giantflew:'helped the giant robot get home'}});
 function noiseCrunch(){crunch(.07,.03);setTimeout(()=>crunch(.05,.02),90);}
 
 /* ======================= flying to the round hollow: the view out of the windscreen (v51) ======================= */
@@ -12337,7 +12690,7 @@ FEATURE('hollow',{
     {id:'lairout',x:LR.x0+85,y:GY,label:'go back outside',noFind:1},
     {id:'lairlever',x:52140,y:GY,label:'pull the old lever'},
     {id:'lairwheel',x:52420,y:GY,label:'turn the wheel'},
-    {id:'lairseal',x:LSEAL,y:GY,label:'touch the great round door'},
+    {id:'lairseal',x:LSEAL,y:GY,label:'touch the great round door',hidden:()=>!!LAIR.open},
     {id:'lairwobble',x:LBIG-160,y:GY,label:'talk to Wobble',noFind:1,hidden:()=>!LAIR.met}],
   labels:{wobblelair:"found Wobble's secret lair",pipstory:"heard Nana Pip's old story",hollowdoor:'squeezed through the round door',lairlever:'pulled the old lever',lairwheel:'turned the old wheel',lairseal:'touched the great round door'},
   steps:{lair_meet:()=>lairMeet(),hollow_tale:()=>hollowTale()},
@@ -12349,7 +12702,7 @@ FEATURE('hollow',{
     {id:'pipstory',name:"come back out of the lair: the town car, three ladies and Nana Pip's old story",needs:'nothing',
     trigger:[{fn(){LAIR.known=1;LAIR.met=1;LAIR.lit=1;LAIR.told=0;goTo(LR.x0+160,GY);}},{do:'lairout'},{until:()=>LAIR.told,max:9000}],
     done:()=>!!LAIR.told&&!CH.step&&!LAIR.cut&&!CAST.pip,expect:['pipstory']}],
-  speaker:id=>{if(id==='lairvoice'&&zid()==='lair')return{x:LBIG,y:GY-330,h:10,a:{pitch:760}};return null;},
+  speaker:id=>{if(id==='lairvoice'&&zid()==='lair')return{x:LBIG,y:GY-330,h:10,a:{pitch:760}};if(id==='giant'&&zid()==='lair')return{x:LSEAL,y:GY-300,h:10,a:{pitch:200}};return null;},
   tick:lairTick,
   drawGaby:lairDark,
   do(th){switch(th.id){
@@ -12358,7 +12711,9 @@ FEATURE('hollow',{
     case 'lairout':goTo(LDOOR-60,GY);P.face=-1;return true;
     case 'lairlever':LAIR.lever=90;mark('lairlever');setTimeout(()=>{crunch(.3,.05);say(P.x,P.y-130,'...clunk. somewhere far away.');},600);return true;
     case 'lairwheel':LAIR.wheel=120;mark('lairwheel');slide(110,165,1.6,'sine',.03);return true;
-    case 'lairseal':LAIR.seal=120;mark('lairseal');slide(90,60,1.4,'sine',.04);say(P.x,P.y-130,'it hums... but it won\u2019t open.');return true;
+    case 'lairseal':if(KQ.keys>=3&&!LAIR.open){chGo('lair_open');return true;}
+      if(!KQ.lairSeen){KQ.lairSeen=1;LAIR.seal=120;slide(90,60,1.4,'sine',.04);say(P.x,P.y-130,'three little keyholes... and it won\u2019t open.');return true;}
+      LAIR.seal=120;mark('lairseal');slide(90,60,1.4,'sine',.04);say(P.x,P.y-130,'it hums... but it won\u2019t open.');return true;
     case 'lairwobble':{const L=["i think it's REALLY old.","don't tell Nugget, ok?","sometimes the big eye looks at me. i just say hi.","i haven't been past the big round door. nobody has.","crunch crunch. want another cracker?"];
       LAIR.wob.munch=90;say(LAIR.wob.x,GY-150,L[(Math.random()*L.length)|0]);tone(760,.08,'triangle',.03);return true;}}
     return false;},
@@ -12720,6 +13075,11 @@ PICK({id:'lab',name:'The secret lab and Bolt',art:()=>pickArt('space'),
   start:()=>{if(!labOpen){pickRead(TOWNBOOK);return;}goTo(10620,LAB.floor);}});
 PICK({id:'bears',name:'Bear City',art:()=>{x.fillStyle='#cfe6c4';x.fillRect(0,0,160,120);drawBearHead(80,64,34,{col:'#b98a5e'});},
   start:()=>{if(!bearQuest)pickNeed(s=>{s.bc.q=1;s.found.push('showtell');});goTo(8960,GY);tstUse('busstop');}});
+PICK({id:'giant',name:'The three old keys and the giant robot',art:()=>{x.fillStyle='#3d4a63';x.fillRect(0,0,160,120);fcirc(80,62,46,9971,'#56677e',4);fcirc(80,62,34,9973,'#07090f',3);
+    oldKey(52,70,1.2,0);oldKey(80,70,1.2,0);oldKey(108,70,1.2,0);},   // (v51) starts as the third key is handed over
+  start:()=>{duckNeed();LAIR.known=1;LAIR.met=1;LAIR.lit=1;LAIR.told=1;LAIR.open=0;LAIR.openT=0;LAIR.gone=0;LAIR.robotHome=0;LAIR.eyesOn=0;
+    const n=NPC.find(q=>q.id==='hal')||NPC.find(q=>!q.away&&!zoneAt(q.x));KQ.r=2;KQ.keys=2;KQ.used=['rafi','ball','lou','crown',n.id,'shell'];KQ.ask=n.id;KQ.k='shell';KQ.spot=0;KQ.st='hunt';
+    for(let i=ITEMS.length-1;i>=0;i--)if(ITEMS[i].kq)ITEMS.splice(i,1);n.wish={k:'shell',why:'my lucky shell'};n.kqStay={x:n.x};BAG.push({kind:'shell',kq:1});bagSig='';KQ.pickGo=1;goTo(n.x+70,GY);P.face=-1;}});
 PICK({id:'halloween',name:'Halloween in Duck Village',art:()=>{x.fillStyle='#2d3657';x.fillRect(0,0,160,120);fcirc(124,30,16,7,'#fdf0c4',3);drawGhost(70,104,.75,{});},   // (v51) the old 🎃 "jump into the story!" button, now on the list
   start:()=>{duckNeed();if(!HW.done)pickNeed(s=>{s.hw=Object.assign(s.hw||{},{d:1});});HW.done=1;HW.st='done';goTo(READX,GY);startSpooky(false);}});
 PICK({id:'saturday',name:'Saturday with Finn',art:()=>dayArt0('saturday'),start:()=>{duckNeed();goSleep('saturday');}});
@@ -12741,7 +13101,7 @@ PICK({id:'hollow',name:'The round hollow: Wobble’s secret lair',art:()=>{x.fil
 function dayArt0(id){const d=DAYS.find(q=>q.id===id);x.fillStyle={saturday:'#f7e3a6',cafe:'#f2c4cf',zoo:'#cfe6c4'}[id]||(d&&d.bg)||'#ece4cf';x.fillRect(0,0,160,120);
   x.fillStyle='rgba(43,43,43,.1)';x.fillRect(0,100,160,20);const cv=document.createElement('canvas');cv.width=160;cv.height=120;   // the calendar's own sticker
   const keep=x;dayArt(cv,id);x=keep;x.drawImage(cv,0,0);}
-const PICKDONE={ducks:()=>DUCK.st==='done',halloween:()=>!!HW.done,egypt:()=>!!found.egypt,clover:()=>!!found.cloverhome,lab:()=>!!found.space,
+const PICKDONE={giant:()=>!!LAIR.robotHome,ducks:()=>DUCK.st==='done',halloween:()=>!!HW.done,egypt:()=>!!found.egypt,clover:()=>!!found.cloverhome,lab:()=>!!found.space,
   bears:()=>!!BC.done,saturday:()=>!!HW.done,beach:()=>!!found.nannyend,cidrum:()=>!!found.cidrum,cafe:()=>!!CH.done,zoo:()=>!!ZOO.done,
   friday:()=>!!found.friday,sunday:()=>!!MALL.done,monday:()=>!!FISH.done,farm:()=>!!FARM.done,hollow:()=>!!LAIR.told};
 function pickMarks(){document.querySelectorAll('#pickgrid .calday').forEach(b=>{const f=PICKDONE[b.dataset.id];let d=false;try{d=!!(f&&f());}catch(e){}   // (v51) like the library: not done yet = yellow and wiggly; done = a star
