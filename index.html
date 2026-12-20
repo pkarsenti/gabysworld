@@ -231,6 +231,12 @@
   .rnd{border-radius:50%;width:76px;height:76px;font-size:30px;}
   @media (pointer:coarse){#pad{display:grid}#btns{display:flex}}
   body:not(.playing) #pad,body:not(.playing) #btns{display:none !important;}
+  /* (v51) on a phone the controls rest see-through, so people and words show through them; full strength while a finger is on them,
+     and the ★ always shows itself when a line is waiting */
+  @media (pointer:coarse) and (max-height:520px), (pointer:coarse) and (max-width:520px){
+    #pad,#btns .rnd:not(.next){opacity:.5;transition:opacity .25s;}body.touching #pad,body.touching #btns .rnd{opacity:1;transition:none;}}
+  .xclose{position:fixed;z-index:9;width:44px;height:44px;border-radius:50%;background:#fffdf4;border:3px solid #2b2b2b;display:none;align-items:center;justify-content:center;
+    font-size:22px;font-weight:700;box-sizing:border-box;cursor:pointer;box-shadow:0 2px 0 rgba(43,43,43,.25);}
   #top{position:fixed;top:calc(12px + env(safe-area-inset-top));right:calc(14px + env(safe-area-inset-right));display:flex;gap:8px;}
   #top .btn{width:60px;height:50px;font-size:24px;}
   #pals{position:fixed;top:calc(72px + env(safe-area-inset-top));right:calc(14px + env(safe-area-inset-right));display:flex;flex-direction:column;gap:7px;align-items:flex-end;}
@@ -307,6 +313,10 @@
   .frt.on,.frp.on,.frf.on{background:#ffe9a8;box-shadow:0 0 0 3px #c96a2e;}
   .frt i{width:24px;height:24px;border-radius:50%;border:2px solid #2b2b2b;display:block;}
   .frlbl{font-weight:700;margin:12px 0 5px;}
+  #gask{position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;background:rgba(43,43,43,.35);}
+  #gask>div{background:#fffdf4;border:5px solid #2b2b2b;border-radius:22px;padding:18px 18px 14px;max-width:min(420px,90vw);text-align:center;font-weight:700;font-size:19px;}
+  #gask .row{display:flex;gap:10px;justify-content:center;margin-top:14px;flex-wrap:wrap;}#gask .btn{font-size:18px;padding:10px 16px;}
+  #wardrows .frrow{grid-column:1/-1;}#wardrows input.frn{width:100%;font-weight:700;font-size:20px;font-family:inherit;padding:8px 10px;border:3px solid #2b2b2b;border-radius:12px;box-sizing:border-box;}
   #frname{width:100%;font-weight:700;font-size:20px;font-family:inherit;padding:8px 10px;border:3px solid #2b2b2b;border-radius:12px;box-sizing:border-box;}
   .frrow{display:flex;flex-wrap:wrap;gap:6px;}
   .frp{border:3px solid #2b2b2b;border-radius:12px;padding:6px 10px;background:#fffdf4;font-weight:700;font-size:14px;cursor:pointer;}
@@ -423,6 +433,7 @@
   @media (max-width:520px){.tip{white-space:normal;width:max-content;max-width:calc(100vw - 260px);font-size:15px;padding:5px 9px;}}
   .tip.on{display:block;}
   .tip.nx,.hp.nx{background:#ffe9a8;}
+  @media (pointer:coarse){.tip.nx{display:none!important;}}   /* (v51) on touch screens the pulsing ★ button alone says 'next' */
   .rnd.next{background:#ffe9a8;animation:nextpulse 1s ease-in-out infinite;}
   @keyframes nextpulse{0%,100%{transform:scale(1);box-shadow:0 0 0 0 rgba(240,180,60,.55);}50%{transform:scale(1.1);box-shadow:0 0 0 12px rgba(240,180,60,0);}}
   #hintbar{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);display:none;gap:12px;z-index:5;pointer-events:none;}
@@ -578,7 +589,7 @@
   <div class="grid" id="libgrid"></div>
   <div class="close" data-close="1">close</div>
 </div></div>
-<div id="bookui" style="display:none;position:fixed;inset:0;pointer-events:none;z-index:4"><div class="close" id="bookx" style="pointer-events:auto;position:absolute;top:max(10px,env(safe-area-inset-top));left:max(10px,env(safe-area-inset-left));width:44px;height:44px;border-radius:50%;background:#fffdf4;border:3px solid #2b2b2b;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:700;margin:0;box-sizing:border-box">✕</div><div id="bookx2" style="pointer-events:auto;position:absolute;top:max(10px,env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right));display:flex;gap:8px"></div></div>
+<div id="bookui" style="display:none;position:fixed;inset:0;pointer-events:none;z-index:4"><div class="close" id="bookx" style="display:none!important;pointer-events:auto;position:absolute;top:max(10px,env(safe-area-inset-top));left:max(10px,env(safe-area-inset-left));width:44px;height:44px;border-radius:50%;background:#fffdf4;border:3px solid #2b2b2b;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:700;margin:0;box-sizing:border-box">✕</div><div id="bookx2" style="pointer-events:auto;position:absolute;top:max(10px,env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right));display:flex;gap:8px"></div></div>
 <div id="read" class="sheet"><div id="rbook">
   <canvas id="readpic" width="960" height="600"></canvas>
   <div id="readhead"><span id="readtitle"></span> · <span id="readnum"></span></div>
@@ -590,6 +601,7 @@
   <p id="readnote"></p>
   <div class="close" data-close="1">close the book</div></div>
 </div></div>
+<div id="gask"><div><p id="gasktxt"></p><div class="row"><div class="btn" id="gaskno"></div><div class="btn go" id="gaskyes"></div></div></div></div>
 <div id="pal" class="sheet"><div>
   <canvas id="palpic" width="240" height="240"></canvas>
   <h2 id="palname"></h2><p id="palstory"></p>
@@ -666,7 +678,7 @@ function drawLook(px,py,look,s,r,col){
   if(look==='party'){x.fillStyle=col||'#e3a0a0';x.beginPath();x.moveTo(px-r*.9,py-r*.75);x.lineTo(px,py-r*2.9);
     x.lineTo(px+r*.9,py-r*.75);x.closePath();x.fill();ol();fillCirc(px,py-r*3.1,r*.34,s,'#f3d36b');}
   if(look==='gaby'){gabyHair(px,py,r,col);
-    drawShades(px+(drawLook.ex||0),py,r,drawLook.sd!=null?drawLook.sd:shadesNow,drawLook.sty||OUTFIT.shades);}
+    if(drawLook.sty!=='none')drawShades(px+(drawLook.ex||0),py,r,drawLook.sd!=null?drawLook.sd:shadesNow,drawLook.sty||OUTFIT.shades);}
   if(look==='ears'){stroke(Math.max(2,r*.16),'#c9452f');x.beginPath();x.arc(px,py,r*1.08,Math.PI*1.12,Math.PI*1.88);x.stroke();
     [-1,1].forEach(d=>{const ex=px+d*r*.8,ey=py-r*.98;x.beginPath();x.arc(ex,ey,r*.4,0,7);x.fillStyle=col||'#a8774f';x.fill();ol();
       x.beginPath();x.arc(ex,ey,r*.2,0,7);x.fillStyle='#f1c9a6';x.fill();});}
@@ -1807,7 +1819,18 @@ function drawSun(){                              // drawn on the screen, not in 
     fcirc(cx,cy,r,4807,'#f3ecd8',4.5);stroke(3);x.beginPath();x.arc(cx-r*.35,cy+r*.05,4.5,0,Math.PI);x.stroke();x.restore();
     stroke(3.5,'#f3d36b');star(cx+r*1.35,cy+r*.55,6,4809);star(cx-r*1.4,cy-r*.45,5,4813);}
   x.restore();}
-function shut(id){document.getElementById(id).style.display='none';}
+/* (v51) a ✕ you never have to scroll to: when a pop-up is taller than the screen (phones), a round ✕ sits on its top corner */
+{const place=sh=>{const card=sh.firstElementChild;let xb=sh.querySelector(':scope>.xclose');if(!xb){xb=document.createElement('span');xb.className='xclose';xb.textContent='✕';xb.dataset.close='1';sh.appendChild(xb);}
+    if(sh.style.display!=='flex'){xb.style.display='none';return;}
+    requestAnimationFrame(()=>{const r=card.getBoundingClientRect(),tight=card.scrollHeight>card.clientHeight+4||r.height>innerHeight*.9;
+      xb.style.display=tight?'flex':'none';xb.style.top=Math.max(4,r.top-8)+'px';xb.style.left=Math.min(innerWidth-48,r.right-36)+'px';});};
+  const mo=new MutationObserver(ms=>ms.forEach(m=>place(m.target)));
+  document.querySelectorAll('.sheet').forEach(sh=>{if(sh.id==='read'||sh.id==='studio')return;mo.observe(sh,{attributes:true,attributeFilter:['style']});});
+  addEventListener('resize',()=>document.querySelectorAll('.sheet').forEach(sh=>{if(sh.id!=='read'&&sh.id!=='studio'&&sh.style.display==='flex')place(sh);}));
+  let tt=0;const on=()=>{clearTimeout(tt);document.body.classList.add('touching');},off=()=>{clearTimeout(tt);tt=setTimeout(()=>document.body.classList.remove('touching'),1200);};
+  ['pad','btns'].forEach(id=>{const el=document.getElementById(id);if(!el)return;el.addEventListener('touchstart',on,{passive:true});el.addEventListener('touchend',off,{passive:true});el.addEventListener('touchcancel',off,{passive:true});});}
+function shutHook(id){if(id==='ward'&&FW){fwKeep();FW=null;setTimeout(fwTabs,0);}}
+function shut(id){document.getElementById(id).style.display='none';shutHook(id);}
 function openSheet(id){if(id==='book'){fillBook();fillPicks();if(document.getElementById('friendgrid').style.display!=='none')fillFriends();}document.getElementById(id).style.display='flex';started=true;}
 function toggle(id){const el=document.getElementById(id);el.style.display==='flex'?shut(id):openSheet(id);}
 function bagAdd(it){
@@ -1870,7 +1893,7 @@ function portrait(cv,who){                     // draw anyone into a little roun
   x=ctx;
   try{ctx.setTransform(sc,0,0,sc,0,0);
     if(who.item){const hat=DEF[who.item.kind]&&DEF[who.item.kind].hat;ctx.translate(50,hat?96:88);ctx.scale(hat?2.6:1.45,hat?2.6:1.45);itemArt(who.item.kind,0,0,77,0,who.item);}
-    else if(who.drawn){drawFriendFig(who.drawn,50,150,.22,{shadow:false});}      // head and shoulders, like everyone else's picture
+    else if(who.drawn){if(who.drawn.look)withLook(who.drawn.look,()=>head(50,64,26,2,5101,gabyO({hat:null},who.drawn.outfit)));else drawFriendFig(who.drawn,50,150,.22,{shadow:false});}      // head and shoulders, like everyone else's picture
     else if(who.duck){ctx.translate(50,96);ctx.scale(1.2,1.2);drawDuck(0,0,Object.assign({},who.duck,{s:1,face:1,rot:0,sleep:who.duck.sleep}));}
     else if(who.giraffe){drawGiraffe(-6,214,{s:.55,face:1,shadow:false});}
     else if(who.bear){drawBearHead(50,60,28,Object.assign({},who.bear,{face:1}));}
@@ -1955,7 +1978,7 @@ document.querySelectorAll('.sheet').forEach(sh=>sh.addEventListener('click',e=>{
   if(r){sh.style.display='none';startRace();return;}
   const b=e.target.closest('[data-x]');
   if(b){if(SCRIPT.busy||HW.busy||BC.busy||STORY.wait)storyStop();goTo(+b.dataset.x,+b.dataset.y);}
-  if(b||e.target===sh||e.target.dataset.close)sh.style.display='none';}));
+  if(b||e.target===sh||e.target.dataset.close){sh.style.display='none';shutHook(sh.id);}}));
 function goTo(gx,gy){beachCancel();R=null;P.roll=null;P.fishT=0;P.onBus=false;BUS.st=null;P.hugT=0;engineOff();stopMusic();flying=false;CAR.driving=false;P.seesaw=false;P.climb=null;P.slide=null;
   P.sit=P.nap=P.balls=P.bath=P.tv=P.dance=P.ride=P.swing=0;P.tube=null;P.swim=false;P.dive=null;P.lounge=0;fadeT=16;P.x=gx;P.y=gy;P.vy=0;started=true;
   trail.length=0;followers.forEach(f=>{f.x=gx;f.y=gy;f.pm=null;f.rot=0;});skit=null;
@@ -2177,7 +2200,7 @@ function doThing(th){
       flying=!flying;say(P.x,P.y-120,flying?'up we go':'landed');puff(P.x,P.y-70,10);
       beep(flying?260:520,.35,'sawtooth');break;
     case 'tea':P.sit=260;say(P.x,P.y-130,'one cup of tea');beep(900,.1,'triangle');break;
-    case 'nap':P.nap=190;beep(200,.4,'sine');break;
+    case 'nap':P.nap=190;P.x=4384;P.y=PLANE.floor-45;P.vy=0;beep(200,.4,'sine');break;   // (v51) up on the bed, head on the pillow
     case 'lamp':lamp=!lamp;beep(lamp?740:240,.12,'square');break;
     case 'balls':P.balls=200;say(P.x,P.y-130,'splash!');puff(P.x,P.y-50,14,'ball');beep(500,.1,'sine');break;
     case 'starfriend':meet('twinkle');say(P.x+60,P.y-190,"twinkle twinkle! i'm Twinkle");puff(P.x+60,P.y-160,8);beep(880,.12,'triangle');break;
@@ -2217,7 +2240,10 @@ function doThing(th){
       else{sumShown=false;sumA=1+((Math.random()*4)|0);sumB=1+((Math.random()*4)|0);
         say(P.x,P.y-110,'a new one');beep(400,.1,'triangle');}break;}
     case 'desk':P.sit=300;say(P.x,P.y-150,'present!');beep(700,.12,'triangle');break;
-    case 'seesaw':P.seesaw=true;say(SEE.x,SEE.y-120,'up and dooown');tune([392,523,392,523],150,'triangle');break;
+    case 'seesaw':{P.seesaw=true;P.seeGo=0;P.seeT=0;const kid=NPC.find(q=>q.onSeesaw),sm=NPC.find(q=>q.id==='sami');   // (v51) sit down... and wait for a friend at the other end
+      if(kid){P.seeGo=1;kid.seeRide=1;say(SEE.x,SEE.y-120,'up and dooown');tune([392,523,392,523],150,'triangle');}
+      else if(sm&&!sm.away&&Math.abs(sm.x-SEE.x)<1400&&!zoneAt(sm.x)){sm.seeCome=1;sm.onSwing=0;rtSay(sm,'wait for me, Gaby!',1);}
+      else P.seeT=1;break;}
     case 'race':startRace();break;
     case 'enterSchool':mark('enterSchool');goTo(SZ.x0+130,GY);P.face=1;
       say(P.x,P.y-120,recess?'everyone is outside!':'good morning miss bec!');tune([523,659,784],120,'triangle');return;
@@ -2291,6 +2317,11 @@ function stepNPCs(){
       n.x-=3.2;n.walk=(n.walk||0)+.3;
       if(n.x<SZ.x0+70){n.leaving=0;n.x=SFAC.door;puff(n.x,n.y-60,4);}   // ...and out of the school door
       return;}
+    if(n.seeCome){const goal=SEE.x+SEE.arm+6;n.dir=Math.sign(goal-n.x)||-1;n.x+=Math.sign(goal-n.x)*Math.min(2.8,Math.abs(goal-n.x));n.walk=(n.walk||0)+.24;
+      if(Math.abs(n.x-goal)<2){n.seeCome=0;n.seeRide=1;n.onSeesaw=1;n.walk=0;if(P.seesaw){P.seeGo=1;say(SEE.x,SEE.y-120,'up and dooown!');tune([392,523,392,523],150,'triangle');}}
+      return;}
+    if(n.seeRide&&!P.seesaw){n.seeRide=0;n.onSeesaw=0;n.x=SEE.x+SEE.arm+30;n.y=GY;}
+    if(n.seeRide)return;
     if(n.toSwing){const goal=SWING.x+40;
       n.x+=Math.sign(goal-n.x)*2.2;n.walk=(n.walk||0)+.22;
       if(Math.abs(n.x-goal)<4){n.x=goal;n.onSwing=1;n.toSwing=0;n.walk=0;}
@@ -2363,8 +2394,10 @@ function update(){
 
   if(P.seesaw){                                      // riding the seesaw
     const e=seesawEnds();P.x=e.lx;P.y=e.ly;
-    if(t%34===0)tone(300+Math.sin(t*.055)*160,.07,'triangle',.03);
-    if(key.left||key.right||actEdge){P.seesaw=false;P.x=SEE.x-SEE.arm-40;P.y=GY;P.vy=0;mark('seesaw');}
+    if(P.seeT&&!P.seeGo&&++P.seeT>90){P.seeGo=1;say(SEE.x,SEE.y-120,'up and dooown');}   // nobody around: off she goes on her own
+    if(P.seeGo&&t%34===0)tone(300+Math.sin(t*.055)*160,.07,'triangle',.03);
+    if(key.left||key.right||actEdge){P.seesaw=false;P.seeGo=0;P.x=SEE.x-SEE.arm-40;P.y=GY;P.vy=0;mark('seesaw');
+      NPC.forEach(q=>{if(q.seeRide||q.seeCome){q.seeCome=0;if(q.seeRide){q.seeRide=0;if(!KIDS.includes(q)){q.onSeesaw=0;q.x=SEE.x+SEE.arm+30;q.y=GY;}}}});}
     actEdge=upEdge=downEdge=grabEdge=false;pushTrail();stepFollowers();stepBits();return;}
   if(P.swing>0){P.swing++;const q=swingSeat(-1);P.x=q.x;P.y=q.y+34;
     if(t%60===0)slide(300,380,.25,'sine',.025);
@@ -2975,7 +3008,7 @@ function seesawEnds(){const a=seesawAngle();
   return{a,lx:SEE.x-SEE.arm*Math.cos(a),ly:SEE.y+SEE.arm*Math.sin(a),
          rx:SEE.x+SEE.arm*Math.cos(a),ry:SEE.y-SEE.arm*Math.sin(a)};}
 function seesawAngle(){
-  if(P.seesaw)return Math.sin(t*.055)*.34;
+  if(P.seesaw)return P.seeGo?Math.sin(t*.055)*.34:.28;   // waiting: her end sits down on the ground
   if(KIDS[0]&&KIDS[0].onSeesaw)return -.2;
   return 0;}
 function drawRaceGate(){
@@ -3074,7 +3107,7 @@ function drawPlane(){                             /* (v51) three rooms: the cock
   fbox(4166,p.floor-62,92,38,7491,'#c49a74');stroke(5.5);rline(4178,p.floor-24,4178,p.floor,7493,2);rline(4246,p.floor-24,4246,p.floor,7495,2);
   fcirc(4196,p.floor-74,12,7497,ROSE,4);stroke(4);rline(4207,p.floor-76,4220,p.floor-86,7499,0);fbox(4228,p.floor-80,12,16,7501,PAPER,3);
   fbox(4300,p.floor-58,128,58,7503,'#b49ac7');for(let i=0;i<7;i++)fillCirc(4316+i*17,p.floor-(i%2?20:36),5,7505+i,SHIRTS[i%7]);stroke(5.5);rline(4300,p.floor-42,4428,p.floor-42,7513,2);
-  if(P.nap<=0){fcirc(4318,p.floor-52,11,7515,PAPER);}
+  {fcirc(4318,p.floor-52,11,7515,PAPER);}
   stroke(4);rline(4200,p.ceil,4200,p.ceil+24,7517,0);x.fillStyle=MUSTARD;x.beginPath();x.moveTo(4186,p.ceil+40);x.lineTo(4214,p.ceil+40);x.lineTo(4206,p.ceil+24);x.lineTo(4194,p.ceil+24);x.closePath();x.fill();stroke(3.5);x.stroke();
   if(!lamp){x.save();x.globalAlpha=.16;x.fillStyle='#f7d682';x.beginPath();x.moveTo(4188,p.ceil+40);x.lineTo(4120,p.floor);x.lineTo(4280,p.floor);x.lineTo(4212,p.ceil+40);x.fill();x.restore();}
   else{x.save();x.globalAlpha=.5+Math.sin(t*.05)*.2;fillCirc(4380,p.ceil+40,7,7519,'#f3d36b');x.restore();}       // a little night-light star
@@ -3116,6 +3149,8 @@ function drawPlane(){                             /* (v51) three rooms: the cock
     x.restore();}}
 function aged(px,py,fn){const S=AGES[LOOK.age].s;x.save();x.translate(px,py);x.scale(S,S);x.translate(-px,-py);try{fn();}finally{x.restore();}}
 function drawPlayer(){
+  {const dx=P.x-(P._lx==null?P.x:P._lx);P._lx=P.x;P._sm=Math.abs(dx)>.5&&Math.abs(dx)<40&&!key.left&&!key.right&&!P.climb;   // (v51) moved by a story (not by the arrows)? then she walks, she doesn't float
+    if(P._sm){P._sw=(P._sw||0)+Math.abs(dx)*.085;P._st=Math.min(1,(P._st||0)+.3);P._sf=Math.sign(dx);}else P._st=Math.max(0,(P._st||0)-.2);}
   if(CAR.driving||P.onBus||gabyAway())return;
   const px=P.x,py=P.y,o=gabyO();
   if(P.roll!=null){x.save();x.translate(px,py-40);x.rotate(P.roll*Math.PI*9);x.translate(-px,-(py-40));
@@ -3124,8 +3159,10 @@ function drawPlayer(){
     figure(px,py,Object.assign({},o,{arms:'up',shadow:false}));x.restore();return;}
   if(P.swim){aged(px,py,()=>drawSwimmer(px,py,o,P.face,P.walk*1.4,P.y>POOL.surf+20));return;}
   if(P.lounge>0){aged(px,py,()=>lounger(px,py,o));return;}
-  if(P.nap>0){aged(px,py,()=>{shadow(px,py,40);x.save();x.translate(px-6,py-15);x.rotate(Math.PI/2+Math.sin(t*.03)*.01);   // (v51) lying down: the same Gaby, on her side of the page
-    figure(0,48,Object.assign({},o,{arms:'down',shadow:false}));x.restore();});return;}
+  if(P.nap>0){aged(px,py,()=>{shadow(px,py,40);x.save();x.translate(px-34,py-11);x.rotate(-Math.PI/2+Math.sin(t*.03)*.01);   // (v51) lying down, head on the pillow (the pillows are on the left), tucked in
+    figure(0,48,Object.assign({},o,{arms:'down',shadow:false}));
+    x.save();x.beginPath();x.moveTo(-15,-4);x.lineTo(17,-4);x.lineTo(17,54);x.lineTo(-15,54);x.closePath();x.fillStyle='#f2c4cf';x.fill();stroke(4);x.stroke();
+    x.fillStyle='#fffdf4';x.fillRect(-13,-2,28,8);stroke(3);rline(-15,6,17,6,1291,0);x.restore();x.restore();});return;}
   if(P.sit>0){seated(px,py,gabyO({seed:1241,hand:P.x>SCH.x0&&P.x<SCH.x1?1:0}));
     if(inBurger())icon('fries',px+56,py-66,.75,1251);else if(inLib())openBook(px+25,py-40,RD.bk!=null?BOOKS[RD.bk].col:ACCENT);
     else if(P.x<SCH.x0)fillCirc(px+22,py-58,8,1251);return;}
@@ -3138,7 +3175,7 @@ function drawPlayer(){
   if(P.swing>0){const q=swingSeat(-1);seated(q.x-10,q.y+34,Object.assign({},o,{shadow:false,hand:1}));return;}
   if(P.ride>0){const b=-Math.abs(Math.sin(t*.2))*14;drawSpring(SPRING.x,b);
     seated(px-16,py-44+b,Object.assign({},o,{shadow:false,hand:0}));return;}
-  if(P.seesaw){figure(px,py,Object.assign({},o,{arms:'up'}));return;}
+  if(P.seesaw){const s=o.s||1,py2=py-7+34*s,hx=px+16;seated(px+2,py2,Object.assign({},o,{shadow:false,handAt:[(hx-px-2)/s,(py-17-py2)/s]}));return;}
   if(P.slide!==null){figure(px,py,Object.assign({},o,{arms:'up'}));return;}
   if(P.climb){figure(px,py,Object.assign({},o,{arms:'up',walk:P.walk}));return;}
   if(P.balls>0){aged(px,py,()=>{stroke(6);
@@ -3148,7 +3185,7 @@ function drawPlayer(){
     rline(px-20,py-38,px+20,py-42,1291,2);});return;}
   if(P.dance>0){const hop=Math.abs(Math.sin(t*.15))*14;
     figure(px,py-hop,Object.assign({},o,{arms:'up'}));return;}
-  figure(px,py,Object.assign({},o,{walk:P.walk,turn:P.turnA||0,arms:(P.held!==null||P.fishT>0)?'carry':P.hugT>0?'up':'down'}));}
+  const sw=P._st>.05;figure(px,py,Object.assign({},o,{walk:sw?P._sw:P.walk,turn:Math.max(P.turnA||0,P._st||0),face:sw&&P._sm?P._sf:o.face,arms:(P.held!==null||P.fishT>0)?'carry':P.hugT>0?'up':'down'}));}
 function bubble(bx,by,txt,alpha,small){
   x.save();x.globalAlpha=alpha;
   const {L,w,h}=bubbleSize(txt,small);
@@ -3702,7 +3739,72 @@ function wardGroup(box,label,full){const grp=document.createElement('div');grp.c
   const lb=document.createElement('div');lb.className='wlbl';lb.textContent=label;grp.appendChild(lb);box.appendChild(grp);
   const row=document.createElement('div');row.className='wrow';grp.appendChild(row);return row;}
 function setLook(ch){Object.assign(LOOK,ch);saveLook();bagSig='';palSig='';}
+/* ======================= (v51) make a new friend =======================
+   no drawing: the same tiles as Gaby's own 🙂 me and 👗 clothes pages, then a name, a home and two favourite things.
+   it's the wardrobe sheet, pointed at the friend instead of at Gaby (FW). an unfinished friend is kept (FR.mk). */
+let FW=null;const WTLAB={me:'🙂 me',clothes:'👗 clothes',friends:'🦆 friends'},FWLAB={me:'🙂 looks',clothes:'👗 clothes',friends:'🏠 name & home'};
+const pickR=a=>a[(Math.random()*a.length)|0];
+function fwRandom(keep){const sex=pickR(['girl','boy']),st=pickR(STYLES.filter(v=>sex==='boy'?v!=='shoulder'&&v!=='pigtails':v!=='short'));
+  const top=pickR(TOPS.filter(o=>!o.lock||!o.lock())),bot=pickR(BOTTOMS.filter(o=>(!o.lock||!o.lock())&&o.bcol!==top.tcol));
+  return Object.assign({look:{sex,age:pickR(['toddler','kid','kid','teen']),skin:pickR(SKINC),hair:pickR(HAIRC),style:st,eyes:pickR(Object.keys(EYES))},
+    outfit:Object.assign({},OUTFIT,{dress:null,top:top.top,tcol:top.tcol,bottom:bot.bottom,bcol:bot.bcol,shoes:pickR(SHOES).shoes,boots:0,shades:'none'})},keep||{});}
+function openMaker(f){
+  FW=f?{edit:f.id,look:Object.assign({},f.look),outfit:Object.assign({},f.outfit),name:f.name,place:f.place,favs:(f.favs||[]).slice()}
+      :FR.mk?JSON.parse(JSON.stringify(FR.mk)):fwRandom({edit:null,name:'',place:null,favs:[]});
+  wardTab='me';fillWardrobe();document.getElementById('ward').style.display='flex';started=true;tone(700,.08,'triangle',.04);}
+function fwKeep(){if(FW&&!FW.edit){FR.mk=JSON.parse(JSON.stringify(FW));writeSave();}}   // leaving half-way: the friend is still there next time
+function fwTabs(){document.querySelectorAll('#wardtabs span').forEach(o=>{o.textContent=(FW?FWLAB:WTLAB)[o.dataset.wt];});
+  document.getElementById('wtfriends').style.display=FW||found.duckshirts?'':'none';
+  const B=document.getElementById('wardbtns');let R=document.getElementById('fwrand'),M=document.getElementById('fwmake');
+  if(!R){R=document.createElement('div');R.className='btn wide';R.id='fwrand';R.textContent='🎲 surprise me';M=document.createElement('div');M.className='btn wide go';M.id='fwmake';B.appendChild(R);B.appendChild(M);
+    R.addEventListener('click',e=>{e.stopPropagation();if(!FW)return;FW=fwRandom({edit:FW.edit,name:FW.name,place:FW.place,favs:FW.favs});tune([660,880,1046],70,'triangle');fillWardrobe();});
+    M.addEventListener('click',e=>{e.stopPropagation();fwMake();});}
+  [...B.children].forEach(el=>{const mine=el===R||el===M;el.style.display=(mine?!!FW:!FW)?'':'none';});
+  if(FW){M.textContent=FW.edit?'✔ save my friend':'✔ make my friend!';M.classList.toggle('off',!FW.edit&&FR.list.length>=FRMAX);}}
+function fillFriendWard(box){
+  const pic=document.getElementById('wardpic');withLook(FW.look,()=>drawGabyInto(pic,FW.outfit,wardTab==='me'?'sized':''));
+  const tile=(row,on,lk,of,face,lab,fn)=>wardTile(row,on,cv=>withLook(lk,()=>drawGabyInto(cv,of,face?'face':'sized')),lab,face,fn);
+  if(wardTab==='me'){
+    const lrow=(label,opts,ch,face,lab)=>{const row=wardGroup(box,label);
+      opts.forEach(v=>{const c=ch(v),on=Object.keys(c).every(k=>FW.look[k]===c[k]);tile(row,on,Object.assign({},FW.look,c),FW.outfit,face,lab?lab(v):null,()=>Object.assign(FW.look,c));});};
+    lrow('girl or boy?',['girl','boy'],v=>{const c={sex:v};if(v==='boy'&&(FW.look.style==='shoulder'||FW.look.style==='pigtails'))c.style='short';if(v==='girl'&&FW.look.style==='short')c.style='shoulder';return c;},1,v=>v);
+    lrow('how big?',['baby','toddler','kid','teen'],v=>({age:v}),0,v=>v);
+    lrow('skin',SKINC,v=>({skin:v}),1);lrow('hair colour',HAIRC,v=>({hair:v}),1);lrow('hair',STYLES,v=>({style:v}),1);lrow('eyes',Object.keys(EYES),v=>({eyes:v}),1,v=>v);return;}
+  if(wardTab==='clothes'){
+    WROWS.filter(([label])=>label!=='sunglasses').forEach(([label,opts,fn])=>{const row=wardGroup(box,label);
+      opts.forEach(o=>{if(o.lock&&o.lock())return;const ch=fn(o),of=Object.assign({},FW.outfit,ch),on=Object.keys(ch).every(k=>same(FW.outfit[k],ch[k]));
+        tile(row,on,FW.look,of,0,null,()=>Object.assign(FW.outfit,ch));});});return;}
+  // name, home, favourite things
+  const nrow=wardGroup(box,'their name',1),inp=document.createElement('input');inp.className='frn';inp.id='fwname';inp.maxLength=14;inp.autocomplete='off';inp.spellcheck=false;inp.placeholder='name';inp.value=FW.name||'';
+  inp.addEventListener('input',()=>{FW.name=inp.value;});inp.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')inp.blur();});inp.addEventListener('click',e=>e.stopPropagation());nrow.appendChild(inp);
+  const prow=wardGroup(box,'where do they live?',1);prow.className='frrow';const PL=frPlaces();if(FW.place&&!PL.some(p=>p.label===FW.place.label))PL.unshift(Object.assign({y:GY},FW.place));
+  PL.forEach((p,i)=>{if(!FW.place&&i===0)FW.place={label:p.label,x:p.x};const b=document.createElement('div');b.className='frp'+(FW.place&&FW.place.label===p.label?' on':'');b.textContent=p.label;
+    b.addEventListener('click',e=>{e.stopPropagation();FW.place={label:p.label,x:p.x};tone(700,.05,'triangle',.03);fillWardrobe();});prow.appendChild(b);});
+  const frow=wardGroup(box,'their favourite things (pick 2)',1);frow.className='frrow';
+  FRFAVS.forEach(k=>{const b=document.createElement('div');b.className='frf'+(FW.favs.indexOf(k)>=0?' on':'');const cv=document.createElement('canvas');cv.width=cv.height=96;
+    onCanvas(cv,()=>{x.setTransform(1.3,0,0,1.3,0,0);x.translate(37,58);itemArt(k,0,0,77,0,{kind:k,oy:-10});});b.appendChild(cv);const sp=document.createElement('span');sp.textContent=NAMES[k];b.appendChild(sp);
+    b.addEventListener('click',e=>{e.stopPropagation();const i=FW.favs.indexOf(k);if(i>=0)FW.favs.splice(i,1);else{FW.favs.push(k);if(FW.favs.length>2)FW.favs.shift();}tone(760,.05,'triangle',.03);fillWardrobe();});frow.appendChild(b);});
+  if(!FW.edit&&FR.list.length>=FRMAX){const p=document.createElement('p');p.style.cssText='grid-column:1/-1;font-weight:700;color:#c9452f';p.textContent=FRMAX+' friends is the most for now! send one away (✖ in the book) to make room.';box.appendChild(p);}}
+function fwMake(){if(!FW)return;if(!FW.edit&&FR.list.length>=FRMAX){tone(300,.1,'sine',.03);return;}
+  const name=(FW.name||'').replace(/\s+/g,' ').trim().slice(0,14)||'my friend',place=FW.place||{label:'The two houses',x:700};
+  if(FW.edit){const f=FR.list.find(q=>q.id===FW.edit);if(f){const moved=!f.place||f.place.x!==place.x;
+      Object.assign(f,{name,age:FW.look.age,look:Object.assign({},FW.look),outfit:Object.assign({},FW.outfit),favs:FW.favs.slice(),place:{label:place.label,x:place.x}});
+      const n=frNPC(f);if(moved){n.x=n.home;n.y=GY;n.frGo=0;n.range=110;}writeSave();}
+    FW=null;shut('ward');fwTabs();openSheet('book');frBookTab();tune([660,880,1046],80,'triangle');return;}
+  const f={id:(Date.now()%1e9).toString(36)+(FR.n++),name,age:FW.look.age,look:Object.assign({},FW.look),outfit:Object.assign({},FW.outfit),place:{label:place.label,x:place.x},favs:FW.favs.slice(),made:new Date().toISOString().slice(0,10)};
+  FR.list.push(f);FR.mk=null;FW=null;shut('ward');fwTabs();frArrive(f,name);}
+function frArrive(f,name){const n=frNPC(f);meet(n.id);mark('drawfriend');writeSave();
+  const home={x:n.x,y:n.y};{const sd=(P.face||1);const z=curZone();let nx=P.x+sd*150;if(z&&(nx<z.x0+60||nx>z.x1-60))nx=P.x-sd*150;n.x=nx;}   // they pop out, right next to her
+  n.y=P.y;n.dir=Math.sign(P.x-n.x)||1;n.waveT=200;n.pop=40;n.range=0;puff(n.x,n.y-80,16,'star');sting();
+  const near=(zoneAt(home.x)||{id:'town'}).id===(zoneAt(n.x)||{id:'town'}).id&&Math.abs(n.y-home.y)<5&&Math.abs(home.x-n.x)<1600;
+  setTimeout(()=>say(n.x,n.y-170,'hi Gaby! I’m '+name+'!'),700);
+  const to=frWhere(f.place.label).replace('Gaby’s house','your house');
+  setTimeout(()=>say(n.x,n.y-170,'I’m going to '+to+'! '+(near?'it’s right here!':'see you there!')),3000);
+  setTimeout(()=>{if(near){n.range=110;n.spd=2;n.goHome=1;}else{n.frGo=Math.sign(n.x-P.x)||1;n.dir=n.frGo;}},5600);}
 function fillWardrobe(){
+  if(FW&&document.getElementById('ward').style.display!=='flex'&&wardTab==='__')FW=null;
+  fwTabs();
+  if(FW){document.querySelectorAll('#wardtabs span').forEach(o=>o.classList.toggle('on',o.dataset.wt===wardTab));const box=document.getElementById('wardrows');box.innerHTML='';fillFriendWard(box);return;}
   document.querySelectorAll('#wardtabs span').forEach(o=>o.classList.toggle('on',o.dataset.wt===wardTab));
   drawGabyInto(document.getElementById('wardpic'),OUTFIT,wardTab==='me'?'sized':'');
   const box=document.getElementById('wardrows');box.innerHTML='';
@@ -3736,7 +3838,7 @@ function fillDuckLooks(box){const S={finn:1.75,wobble:1.85,nugget:2.1};
     ALTDEF[id].filter(([v])=>altOK(v)).forEach(([v,lab])=>wardTile(row,(ALTS[id]||'plain')===v,
       cv=>onCanvas(cv,()=>{const k=cv.width/120;x.setTransform(k,0,0,k,0,0);drawDuck(60,140,Object.assign({},DK[id],altProps(v),{s:S[id],face:1}));}),
       lab,0,()=>{ALTS[id]=v;applyAlts();mark('dressup');writeSave();}));});}
-function openWardrobe(tab){if(tab)wardTab=tab;fillWardrobe();document.getElementById('ward').style.display='flex';started=true;}
+function openWardrobe(tab){if(FW){fwKeep();FW=null;}if(tab)wardTab=tab;fillWardrobe();document.getElementById('ward').style.display='flex';started=true;}
 document.querySelectorAll('#wardtabs span').forEach(sp=>sp.addEventListener('click',e=>{e.stopPropagation();wardTab=sp.dataset.wt;fillWardrobe();tone(700,.06,'triangle',.03);}));
 
 /* ======================= the pets in the pool ======================= */
@@ -4196,14 +4298,18 @@ function draw(){
     if(n.inPit){const hy=n.y-50-Math.abs(Math.sin(t*.09+i))*8;
       head(n.x,hy,HR,1,4455+i*37,Object.assign({look:n.look},col));return;}
     if(n.onSwing){const q=swingSeat(1);seated(q.x+10,q.y+34,Object.assign({look:n.look,seed:4455+i*37,hand:1,shadow:false},col));return;}
-    if(n.onSeesaw){const e=seesawEnds();
-      figure(e.rx,e.ry,Object.assign({look:n.look,seed:4455+i*37,arms:P.seesaw?'up':'wave',s:.95},col));return;}
+    if(n.onSeesaw){const e=seesawEnds(),s=.95,px=e.rx-2,py2=e.ry-7+34*s;   // (v51) sitting at the other end, facing her, holding on
+      x.save();x.translate(px,0);x.scale(-1,1);x.translate(-px,0);
+      seated(px,py2,Object.assign({look:n.look,seed:4455+i*37,s,shadow:false,handAt:[14/s,(e.ry-17-py2)/s]},col));x.restore();
+      if(!P.seesaw&&n.toSeesaw!==undefined&&t%300<120){}return;}
     if(n.reader){x.save();x.translate(n.x,0);x.scale(-1,1);x.translate(-n.x,0);       // Otto faces the reading table
       seated(n.x,n.y,Object.assign({look:n.look,seed:4455+i*37,shadow:false},col));openBook(n.x+25,n.y-40,'#e0c49a');x.restore();return;}
     if(n.seat){seated(n.x,n.y,Object.assign({look:n.look,seed:4455+i*37,hand:n.hand},col));
       if(n.id==='bea')icon('fries',n.x+52,n.y-66,.75,4655+i);return;}
-    figure(n.x+(n.scared?Math.sin(t*1.9+i)*1.6:0),n.y-hop-(n.hopY||0)-(n.rtHop?Math.sin(n.rtHop/16*Math.PI)*14:0),Object.assign({look:n.look,walk:n.walk,seed:4455+i*37,face:n.scared?(n.dir||1):n.waveT>0?(Math.sign(P.x-n.x)||1):(n.dir||1),
-      turn:(n.scared||n.rtWalk||n.jbTurn||(n.range&&!(n.pause>0)&&!n.waveT&&!n.teacher))?1:0,
+    const ndx=n.x-(n._lx==null?n.x:n._lx);n._lx=n.x;const nmv=Math.abs(ndx)>.5&&Math.abs(ndx)<40;   // (v51) anyone moving walks: no floating
+    figure(n.x+(n.scared?Math.sin(t*1.9+i)*1.6:0),n.y-hop-(n.hopY||0)-(n.rtHop?Math.sin(n.rtHop/16*Math.PI)*14:0),Object.assign({look:n.look,walk:(nmv&&n.walk===n._lw?(n.walk=(n.walk||0)+Math.abs(ndx)*.085):0,n._lw=n.walk),seed:4455+i*37,
+      face:n.scared?(n.dir||1):n.waveT>0?(Math.sign(P.x-n.x)||1):nmv?Math.sign(ndx):(n.dir||1),
+      turn:(nmv||n.scared||n.rtWalk||n.jbTurn||(n.range&&!(n.pause>0)&&!n.waveT&&!n.teacher))?1:0,
       arms:n.scared?'up':n.waveT>0?'wave':n.rtArms?n.rtArms:(dancing||(n.hop&&recess)||n.teacher||n.kidplay?'up':'down')},col));
     if(n.prop&&!n.waveT&&!n.scared)jbProp(n);};
   NPC.forEach((n,i)=>{const fa=n.fadeOut>0?n.fadeOut/24:n.fadeIn>0?1-n.fadeIn/24:1;if(fa<1){x.save();x.globalAlpha=fa;}npcOne(n,i);if(fa<1)x.restore();});
@@ -4299,12 +4405,18 @@ function draw(){
     const fs=Math.max(11,Math.min(17,(innerWidth-32)*100/mw)),lh=fs*1.6,ts=Math.min(32,innerWidth/11);
     const figH=innerHeight<520?0:110,total=figH+ts*1.5+lines.length*lh+56;
     let y=Math.max(64,(innerHeight-34-total)/2);
-    if(figH){x.save();x.translate(innerWidth/2,y+100);figure(0,0,gabyO({s:.85,hat:'party',arms:'up',seed:777}));x.restore();}
+    const tall=touch&&innerHeight>innerWidth;   // (v51) most people open it on a phone held upright: show them to turn it, big
+    if(tall){const u=(t%150)/150,a=u<.15?0:u<.4?(u-.15)/.25:u<.85?1:1-(u-.85)/.15,ea=a*a*(3-2*a)*Math.PI/2;
+      x.save();x.translate(innerWidth/2,y+62);x.rotate(ea);x.fillStyle='#fffdf4';x.beginPath();{const X0=-26,Y0=-46,W=52,H=92,R=10;x.moveTo(X0+R,Y0);x.arcTo(X0+W,Y0,X0+W,Y0+H,R);x.arcTo(X0+W,Y0+H,X0,Y0+H,R);x.arcTo(X0,Y0+H,X0,Y0,R);x.arcTo(X0,Y0,X0+W,Y0,R);x.closePath();}x.fill();stroke(5);x.stroke();
+      x.fillStyle='#cfe6f2';x.fillRect(-18,-36,36,66);fillCirc(0,38,3.5,9,INK);x.restore();
+      stroke(4,ACCENT);x.beginPath();x.arc(innerWidth/2,y+62,64,-2.3,-1.0);x.stroke();
+      x.fillStyle=ACCENT;x.beginPath();const ax=innerWidth/2+64*Math.cos(-1.0),ay=y+62+64*Math.sin(-1.0);x.moveTo(ax+9,ay-3);x.lineTo(ax-5,ay-9);x.lineTo(ax-1,ay+7);x.fill();
+      x.fillStyle=ACCENT;x.textAlign='center';x.font='700 '+Math.min(26,innerWidth/14)+'px '+TF;x.fillText('turn your phone sideways!',innerWidth/2,y+150);x.fillStyle=INK;y+=60;}
+    else if(figH){x.save();x.translate(innerWidth/2,y+100);figure(0,0,gabyO({s:.85,hat:'party',arms:'up',seed:777}));x.restore();}
     y+=figH;x.fillStyle=INK;x.textAlign='center';
     x.font='700 '+ts+'px '+TF;x.fillText("Gaby's World",innerWidth/2,y+ts);y+=ts*1.5;
     x.font='700 '+fs+'px '+TF;lines.forEach((l,i)=>x.fillText(l,innerWidth/2,y+fs+i*lh));y+=lines.length*lh;
     x.font='700 '+Math.min(16,fs+1)+'px '+TF;x.fillText(touch?'tap anywhere to start':'press anything to start',innerWidth/2,y+36);
-    if(touch&&innerHeight>innerWidth){x.font='700 '+Math.min(14,fs)+'px '+TF;x.fillStyle=ACCENT;x.fillText('📱 tip: turn your phone sideways for a bigger world!',innerWidth/2,y+62);x.fillStyle=INK;}
     x.font='700 '+Math.min(13,fs)+'px '+TF;x.fillStyle='#8a8476';
     x.fillText('made by Gaby (age 6) and Papa  ·  credits in the 📖 book',innerWidth/2,innerHeight-16);x.fillStyle=INK;}
   x.restore();}
@@ -6494,7 +6606,8 @@ function storyTick(){                             // runs first thing every fram
   storyQueues().forEach(([q])=>q.forEach(i=>i.at++));
   if(actEdge||STORY.tap||(STORY.autoAt&&t>=STORY.autoAt))storyNext();
   STORY.tap=0;actEdge=grabEdge=upEdge=downEdge=false;key.left=key.right=0;return true;}
-function nextBadge(bx,by){const p=1+Math.sin(t*.18)*.12;x.save();x.translate(bx,by);x.scale(p,p);
+const TOUCHUI=matchMedia('(pointer:coarse)').matches;
+function nextBadge(bx,by){if(TOUCHUI)return;const p=1+Math.sin(t*.18)*.12;x.save();x.translate(bx,by);x.scale(p,p);
   x.fillStyle='#ffe9a8';rcircPath(0,0,14,5);x.fill();stroke(3);x.stroke();
   x.fillStyle=INK;x.font='700 16px '+BFONT;x.textAlign='center';x.fillText('★',0,6);x.restore();}
 
@@ -11564,7 +11677,7 @@ const RTSPOTS={
   hal:[{a:'order',x:11645,say:'one hot chocolate, please!'},{a:'order',x:11045,say:'have you got a... surprise?'},{a:'door',x:12200,say:'bananas! my favourite.'},{a:'hens',x:FGX-60}]};
 let rtSayAt=0;
 function rtSay(n,txt,must){if((t<rtSayAt&&!must)||zid()||flying||Math.abs(n.x-P.x)>VW*.6)return;rtSayAt=t+360+Math.random()*300;say(n.x,n.y-170,txt);babble(txt,n.id==='hal'?380:620);}
-function rtFree(n){return !n.away&&!n.seat&&!n.leaving&&!n.kidplay&&!zoneAt(n.x);}
+function rtFree(n){return !n.seeCome&&!n.seeRide&&!n.away&&!n.seat&&!n.leaving&&!n.kidplay&&!zoneAt(n.x);}
 function rtGo(n,x2,spd,next){const R=n.rt;R.st='go';R.tx=Math.round(x2);R.spd=spd||n.spd||1.2;R.next=next;}
 function rtPick(n){const A=RTAREA[n.id],R=n.rt;
   if(n.id==='sami'&&!recess&&!NPC.some(q=>q.onSwing&&q!==n)&&Math.abs(P.x-SWING.x)<450&&Math.abs(P.y-GY)<40&&t>(n.invAt||0)){   // Gaby's at the playground: swing together!
@@ -12267,13 +12380,17 @@ FEATURE('hollow',{
 const FRBOX={head:[200,10,200,200],armL:[40,230,110,220],body:[190,230,220,240],armR:[450,230,110,220],legL:[200,490,95,250],legR:[305,490,95,250]};
 const FRLAB={head:'head',body:'body',armL:'arm',armR:'arm',legL:'leg',legR:'leg'};
 const FRK=.158,FRMAX=8,FRQ=3;                         // FRK: a teen-sized friend, as tall as Gaby as a teen (and the grown-ups in town); smaller sizes use Gaby's own (AGES)
-const FRAGES=['baby','toddler','kid','teen'],frK=f=>FRK*(AGES[(f&&f.age)||'kid']||AGES.kid).s,frTall=f=>657*frK(f);                          // in town: 24% of the template. points are kept every 3 template pixels
+const FRAGES=['baby','toddler','kid','teen'],frK=f=>FRK*(AGES[(f&&f.age)||'kid']||AGES.kid).s,frTall=f=>f&&f.look?150*(AGES[f.look.age]||AGES.kid).s:657*frK(f);                          // in town: 24% of the template. points are kept every 3 template pixels
 const FRCOLS=['#2b2b2b','#d9654b','#ef9a3e','#f3d36b','#6fae74','#5b8fc9','#9b6fc0','#e3a0b8','#8a5f3e','#f8e3cf','#ffffff'];
 const FRFAVS=['cake','ice','apple','pizza','burger','honey','fish','ball','balloon','flower','duck','starit','crown','party','book','shell'];
 const FRA='#$%&()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[]^_`abcdefghijklmnopqrstuvwxyz{|}~';   // one character per point coordinate
 /* ---- the friends made permanent. Claude adds them here from Papa's friend cards (newest last) ---- */
 const FRBAKED=[];
 const FR={list:[],art:{},n:0};
+function gAsk(txt,yes,no){return new Promise(res=>{const g=document.getElementById('gask');document.getElementById('gasktxt').textContent=txt;   // (v51) our own "are you sure?"
+  const Y=document.getElementById('gaskyes'),N=document.getElementById('gaskno');Y.textContent=yes||'yes';N.textContent=no||'no';g.style.display='flex';
+  const done=v=>e=>{if(e)e.stopPropagation();g.style.display='none';Y.onclick=N.onclick=g.onclick=null;tone(v?700:420,.06,'triangle',.03);res(v);};
+  Y.onclick=done(true);N.onclick=done(false);g.onclick=e=>{if(e.target===g)done(false)(e);};});}
 const ST={tool:'pen',col:0,size:9,ops:[],place:null,favs:[],down:null};
 const frWhere=l=>{l=l.replace(/^[^A-Za-z]+/,'');return /^Inside my house/.test(l)?'Gaby’s house':l.replace(/^The /,'the ');};
 /* ---- strokes: record, encode, replay ---- */
@@ -12304,7 +12421,10 @@ function frArt(f){let A=FR.art[f.id];if(A)return A;                     // each 
 /* ---- the friend, in town ---- */
 function frPart(A,k,ax,ay,rot,s){if(!A.has[k])return;const [bx,by,bw,bh]=FRBOX[k];
   x.save();x.translate(ax,ay);if(rot)x.rotate(rot);x.drawImage(A.cv,bx/2,by/2,bw/2,bh/2,-bw*s/2,0,bw*s,bh*s);x.restore();}
-function drawFriendFig(f,px,py,k,o){o=o||{};const A=frArt(f),face=o.face||1,walk=o.walk||0,mv=o.moving?1:0;
+function drawFriendFig(f,px,py,k,o){o=o||{};
+  if(f.look){const mv=o.moving?1:0;withLook(f.look,()=>figure(px,py-(o.hop||0),gabyO({face:o.face||1,walk:mv?(o.walk||0):0,turn:mv,arms:o.wave?'wave':'down',hat:null,seed:5101+(o.seed||0),
+      shadow:o.shadow!==false,s:(AGES[f.look.age]||AGES.kid).s*(o.sc||1),paci:f.look.age==='baby'},f.outfit)));return;}   // (v51) a friend made like Gaby is drawn like Gaby
+  const A=frArt(f),face=o.face||1,walk=o.walk||0,mv=o.moving?1:0;
   const sw=Math.sin(walk)*.42*mv,bob=Math.abs(Math.sin(walk))*3*mv+(o.hop||0),idle=Math.sin(t*.05+(o.seed||0))*.07;
   const [,,bw,bh]=FRBOX.body,legH=FRBOX.legL[3]*k,hipY=py-legH*.94-bob,bodyTop=hipY+6*k-bh*k,shY=bodyTop+14*k,shX=bw*k/2-6*k;
   x.save();if(face<0){x.translate(px,0);x.scale(-1,1);x.translate(-px,0);}
@@ -12321,8 +12441,8 @@ function frNPC(f){const id='fr_'+f.id,ex=NPC.find(n=>n.id===id),pl=f.place||{x:7
   const like=(f.favs||[]).map(k=>NAMES[k]).filter(Boolean);
   const n=ex||{id,x:pl.x,y:GY,look:'bob',dir:1,hearts:0,wantI:0,wish:null};
   Object.assign(n,{name:f.name,drawn:f,home:pl.x,range:110,spd:1.1,
-    says:f.says||['hi! I’m '+f.name+'!',like.length?'my favourite thing is '+an(like[0])+'!':'nice day!','this is my favourite place in the whole world!','Gaby drew me!'],
-    story:f.story||(f.name+' was drawn by Gaby, all by herself. '+f.name+' lives at '+frWhere(pl.label)+(like.length?' and loves '+like.join(' and ')+'.':'.')),
+    says:f.says||['hi! I’m '+f.name+'!',like.length?'my favourite thing is '+an(like[0])+'!':'nice day!','this is my favourite place in the whole world!',f.look?'Gaby made me!':'Gaby drew me!'],
+    story:f.story||(f.name+(f.look?' was made by Gaby, all by herself. ':' was drawn by Gaby, all by herself. ')+f.name+' lives at '+frWhere(pl.label)+(like.length?' and loves '+like.join(' and ')+'.':'.')),
     wants:(f.favs||[]).map(k=>({k,why:'my favourite thing: '+an(NAMES[k])}))});
   if(!ex)NPC.push(n);return n;}
 function frAll(){return FRBAKED.map(f=>Object.assign({baked:1},f)).concat(FR.list.filter(f=>!FRBAKED.some(b=>b.id===f.id)));}   // a draft that has been made permanent is the baked one now
@@ -12339,8 +12459,8 @@ function openStudio(f){ST.edit=f&&!f.baked?f.id:null;ST.age=ST.edit?(f.age||'kid
   stDraw();stTools();stOpts();stSizes();stList();document.getElementById('studio').style.display='flex';started=true;tone(700,.08,'triangle',.04);}
 const stState=()=>JSON.stringify([ST.age,ST.ops,(document.getElementById('frname').value||'').trim(),ST.place&&ST.place.label,ST.favs]);
 const stDirty=()=>ST.ops.some(o=>o.t!=='e')&&stState()!==ST.base;
-function stLeave(){                                  // "not now": ask first if there's an unsaved friend; a new one is kept for next time
-  if(stDirty()){if(!confirm(ST.edit?'Stop changing your friend? The changes won’t be saved.':'Stop drawing? Your friend isn’t finished yet. (The drawing will still be here next time.)'))return;
+async function stLeave(){                            // "not now": ask first if there's an unsaved friend; a new one is kept for next time
+  if(stDirty()){if(!(await gAsk(ST.edit?'Stop changing your friend? The changes won’t be saved.':'Stop drawing? Your friend isn’t finished yet. (The drawing will still be here next time.)','stop for now','keep drawing')))return;
     if(!ST.edit){FR.wip={age:ST.age,ops:ST.ops.slice(),name:(document.getElementById('frname').value||'').trim(),place:ST.place&&{label:ST.place.label,x:ST.place.x},favs:ST.favs.slice()};writeSave();}}
   shut('studio');}
 document.addEventListener('click',e=>{const st=document.getElementById('studio');if(st.style.display!=='flex')return;   // before the usual "tap outside closes it"
@@ -12424,9 +12544,9 @@ function pngReadText(png,key){let i=8;const dv=new DataView(png.buffer,png.byteO
   if(type==='tEXt'){const s=new TextDecoder().decode(png.subarray(i+8,i+8+len)),z=s.indexOf('\0');if(s.slice(0,z)===key)return s.slice(z+1);}i+=12+len;}return null;}
 const b64u=s=>btoa(String.fromCharCode(...new TextEncoder().encode(s))),unb64u=s=>new TextDecoder().decode(Uint8Array.from(atob(s),c=>c.charCodeAt(0)));
 function frBookTab(){const sp=document.querySelector('#book [data-tab=met]');if(sp)sp.click();}
-function frDelete(f,after){if(!confirm('Send '+f.name+' away for good? (send a friend card to Papa first if you want to keep them!)'))return;
+async function frDelete(f,after){if(!(await gAsk('Send '+f.name+' away for good?','send away','keep '+f.name)))return;
   FR.list=FR.list.filter(q=>q!==f);delete FR.art[f.id];frSync();writeSave();tone(400,.12,'sine',.03);if(after)after();}
-function frBookSection(g){const mine=frAll(),h2=document.createElement('div');h2.className='frhead';h2.textContent='✏️ friends Gaby drew'+(mine.length?' ('+mine.length+')':'');g.appendChild(h2);
+function frBookSection(g){const mine=frAll(),h2=document.createElement('div');h2.className='frhead';h2.textContent='✨ friends Gaby made'+(mine.length?' ('+mine.length+')':'');g.appendChild(h2);
   mine.forEach(f=>{const n=NPC.find(q=>q.id==='fr_'+f.id),d=document.createElement('div');d.className='fr mine';
     const cv=document.createElement('canvas');cv.width=cv.height=128;portrait(cv,{drawn:f});d.appendChild(cv);
     const tx=document.createElement('div');const b=document.createElement('b');b.textContent=f.name+(f.baked?' ⭐':'');tx.appendChild(b);
@@ -12434,10 +12554,10 @@ function frBookSection(g){const mine=frAll(),h2=document.createElement('div');h2
     if(n&&n.hearts){const i2=document.createElement('i');i2.textContent='♥'.repeat(Math.min(n.hearts,8));i2.style.cssText='display:block;color:#c9452f;font-style:normal;font-weight:700';tx.appendChild(i2);}
     if(!f.baked){const row=document.createElement('div');row.className='frbtns';
       const btn=(t,fn)=>{const e2=document.createElement('span');e2.textContent=t;e2.addEventListener('click',ev=>{ev.stopPropagation();fn();});row.appendChild(e2);};
-      btn('✏️ change',()=>{shut('book');openStudio(f);});btn('📤 send to Papa',()=>frExport(f));btn('✖',()=>frDelete(f,()=>fillFriends()));tx.appendChild(row);}
+      if(f.look)btn('✏️ change',()=>{shut('book');openMaker(f);});btn('✖',()=>frDelete(f,()=>fillFriends()));tx.appendChild(row);}
     d.appendChild(tx);g.appendChild(d);});
-  const nb=document.createElement('div');nb.className='btn wide';nb.style.cssText='grid-column:1/-1;justify-self:center;';nb.textContent='✏️ draw a new friend';
-  nb.addEventListener('click',e=>{e.stopPropagation();shut('book');openStudio();});g.appendChild(nb);}
+  const nb=document.createElement('div');nb.className='btn wide';nb.style.cssText='grid-column:1/-1;justify-self:center;';nb.textContent='✨ make a new friend';
+  nb.addEventListener('click',e=>{e.stopPropagation();shut('book');openMaker();});g.appendChild(nb);}
 function frCardCanvas(f){const cv=document.createElement('canvas');cv.width=600;cv.height=980;const c=cv.getContext('2d');
   c.fillStyle='#fffdf4';c.fillRect(0,0,600,980);for(const k in FRBOX){const [bx,by,bw,bh]=FRBOX[k];c.setLineDash([10,8]);c.lineWidth=2;c.strokeStyle='#ddd3bf';c.strokeRect(bx,by,bw,bh);}c.setLineDash([]);
   const full=document.createElement('canvas');full.width=600;full.height=760;frReplay(full.getContext('2d'),f.ops);c.drawImage(full,0,0);
@@ -12474,45 +12594,49 @@ function tstDrawFriend(name,place,favs){const cv=document.getElementById('frcanv
   if(place)tstClick([...document.querySelectorAll('#frplaces .frp')].find(q=>q.textContent.indexOf(place)>=0));
   (favs||[]).forEach(k=>tstClick([...document.querySelectorAll('#frfavs .frf')].find(q=>q.textContent===NAMES[k])));stOk();}
 FEATURE('friends',{
-  things:[{id:'easel',x:30850,y:HM,label:'draw a new friend',key:1,by:-210}],
+  things:[{id:'easel',x:30850,y:HM,label:'make a new friend',key:1,by:-210}],
   finds:['drawfriend'],labels:{easel:'found the drawing easel',drawfriend:'drew a friend who came alive'},
-  do:th=>{if(th.id!=='easel')return false;openStudio();mark('easel');return true;},
+  do:th=>{if(th.id!=='easel')return false;openMaker();mark('easel');return true;},
   drawWorld:drawEasel,
   tick:()=>{NPC.forEach(n=>{if(!n.drawn)return;if(n.pop>0)n.pop--;
     if(n.goHome&&Math.abs(n.x-n.home)<n.range){n.goHome=0;n.spd=1.1;}
     if(n.frGo){n.x+=n.frGo*3;n.walk=(n.walk||0)+.25;const z0=zoneAt(P.x);         // (not "leaving": the school kids already use that)
       if(Math.abs(n.x-P.x)>VW/2+120||(z0&&(n.x<z0.x0+10||n.x>z0.x1-10))){n.frGo=0;n.x=n.home;n.y=GY;n.dir=1;n.range=110;}}});},
-  save:()=>({list:FR.list,wip:FR.wip||null}),
-  load:s=>{FR.wip=(s&&s.wip&&Array.isArray(s.wip.ops))?s.wip:null;FR.list=((s&&s.list)||[]).filter(f=>Array.isArray(f.ops)&&!FRBAKED.some(b=>b.id===f.id));frSync();},   // a draft that's been made permanent stops being a draft
-  stories:[{id:'drawfriend',name:'draw a friend who comes alive, and make a friend card',needs:'nothing: the easel in Gaby’s house (middle floor)',
-    trigger:[{map:'🏠 Inside my house'},{do:'easel'},{fn(){tstDrawFriend('Zippy','playground',['cake','balloon']);tstClick(document.getElementById('frmake'));}},
-      {until:()=>NPC.some(n=>n.drawn&&!n.frGo&&n.range&&Math.abs(n.x-n.home)<=n.range),max:900},
-      {fn(){const f=FR.list[0];TST.card=null;frCardFile(f).then(async file=>{const b=new Uint8Array(await file.arrayBuffer()),d=JSON.parse(unb64u(pngReadText(b,'gabysworld-friend')));
-        TST.card=d.name==='Zippy'&&d.ops.length===f.ops.length&&d.ops.every((o,i)=>o.d===f.ops[i].d)&&file.size<200000?'ok':'card data does not match';}).catch(e=>TST.card='card error: '+e.message);}},
-      {until:()=>TST.card!=null,max:300}],
-    done:()=>{const n=NPC.find(q=>q.drawn);if(TST.card&&TST.card!=='ok')throw new Error(TST.card);
-      return !!n&&n.home===10035&&n.wants.length===2&&n.drawn.age==='toddler'&&Math.abs(frTall(n.drawn)-657*FRK*AGES.toddler.s)<1&&frTall(n.drawn)<90&&['head','body','armL','armR','legL','legR'].every(k=>frArt(n.drawn).has[k])&&TST.card==='ok'&&JSON.stringify(n.drawn.ops).length<12000;},
+  save:()=>({list:FR.list,wip:FR.wip||null,mk:FR.mk||null}),
+  load:s=>{FR.wip=(s&&s.wip&&Array.isArray(s.wip.ops))?s.wip:null;FR.mk=(s&&s.mk&&s.mk.look)?s.mk:null;FR.list=((s&&s.list)||[]).filter(f=>(Array.isArray(f.ops)||f.look)&&!FRBAKED.some(b=>b.id===f.id));frSync();},   // a draft that's been made permanent stops being a draft
+  stories:[{id:'drawfriend',name:'make a new friend (looks, clothes, name, home, favourites) who comes alive',needs:'nothing: the easel in Gaby’s house (middle floor)',
+    trigger:[{map:'🏠 Inside my house'},{do:'easel'},{fn(){tstMakeFriend('Zippy','playground',['cake','balloon'],'toddler');}},
+      {until:()=>NPC.some(n=>n.drawn&&!n.frGo&&n.range&&Math.abs(n.x-n.home)<=n.range),max:900}],
+    done:()=>{const n=NPC.find(q=>q.drawn);return !!n&&n.name==='Zippy'&&n.home===10035&&n.wants.length===2&&!!n.drawn.look&&n.drawn.look.age==='toddler'&&!FW&&!FR.mk;},
     expect:['easel','drawfriend']},
-   {id:'editfriend',name:'change a drawn friend, then send one away (from the book)',needs:'a friend Gaby drew',
-    trigger:[{map:'🏠 Inside my house'},{do:'easel'},{fn(){tstDrawFriend('Pip','two houses',['fish']);tstClick(document.getElementById('frmake'));}},
+   {id:'editfriend',name:'change a friend, then send one away (from the book, with our own "are you sure?")',needs:'a friend Gaby made',
+    trigger:[{map:'🏠 Inside my house'},{do:'easel'},{fn(){tstMakeFriend('Pip','two houses',['fish']);}},
       {until:()=>NPC.some(n=>n.drawn&&!n.frGo&&n.range),max:900},
-      {fn(){TST.ops0=FR.list[0].ops.length;openSheet('book');frBookTab();const b=[...document.querySelectorAll('#friendgrid .fr.mine .frbtns span')].find(q=>/change/.test(q.textContent));
-        if(!b)throw new Error('no change button in the book');tstClick(b);document.getElementById('frname').value='Pippa';
-        const cv=document.getElementById('frcanvas'),r=cv.getBoundingClientRect(),pt=(px,py,ty)=>cv.dispatchEvent(new PointerEvent(ty,{bubbles:true,clientX:r.left+px*r.width/600,clientY:r.top+py*r.height/760,pointerId:1}));
-        pt(260,300,'pointerdown');pt(340,320,'pointermove');pt(340,320,'pointerup');
-        tstClick([...document.querySelectorAll('#frplaces .frp')].find(q=>/playground/.test(q.textContent)));tstClick(document.getElementById('frmake'));
-        const n=NPC.find(q=>q.drawn);if(!n||n.name!=='Pippa'||FR.list.length!==1||FR.list[0].ops.length!==TST.ops0+1||n.home!==10035)throw new Error('the change did not stick');
-        const keep=window.confirm;window.confirm=()=>true;openSheet('book');frBookTab();tstClick([...document.querySelectorAll('#friendgrid .fr.mine .frbtns span')].find(q=>q.textContent==='✖'));window.confirm=keep;}}],
+      {fn(){openSheet('book');frBookTab();const b=[...document.querySelectorAll('#friendgrid .fr.mine .frbtns span')].find(q=>/change/.test(q.textContent));
+        if(!b)throw new Error('no change button in the book');tstClick(b);
+        tstClick(document.querySelector('#wardtabs [data-wt=friends]'));const inp=document.getElementById('fwname');inp.value='Pippa';inp.dispatchEvent(new Event('input'));
+        tstClick([...document.querySelectorAll('#wardrows .frp')].find(q=>/playground/.test(q.textContent)));tstClick(document.getElementById('fwmake'));
+        const n=NPC.find(q=>q.drawn);if(!n||n.name!=='Pippa'||FR.list.length!==1||n.home!==10035)throw new Error('the change did not stick');
+        openSheet('book');frBookTab();tstClick([...document.querySelectorAll('#friendgrid .fr.mine .frbtns span')].find(q=>q.textContent==='✖'));}},
+      {fn(){if(document.getElementById('gask').style.display!=='flex')throw new Error('no "are you sure?" card');tstClick(document.getElementById('gaskyes'));}},{until:()=>FR.list.length===0,max:60}],
     done:()=>FR.list.length===0&&!NPC.some(n=>n.drawn)&&!document.querySelector('#friendgrid .fr.mine'),expect:['drawfriend']},
-   {id:'wipfriend',name:'an unfinished drawing is never lost by tapping out',needs:'nothing',
-    trigger:[{map:'🏠 Inside my house'},{do:'easel'},{fn(){tstDrawFriend('Moss','two houses',['apple']);const st=document.getElementById('studio'),n0=ST.ops.length,keep=window.confirm,open=()=>st.style.display==='flex';
-        tstClick(st);if(!open())throw new Error('tapping outside closed the drawing');
-        let asked=0;window.confirm=()=>{asked++;return false;};tstClick(st.querySelector('[data-close]'));if(!open()||!asked)throw new Error('"not now" did not ask first');
-        window.confirm=()=>true;tstClick(st.querySelector('[data-close]'));window.confirm=keep;if(open())throw new Error('"not now" did not close');
+   {id:'wipfriend',name:'a half-made friend is never lost by tapping out',needs:'nothing',
+    trigger:[{map:'🏠 Inside my house'},{do:'easel'},{fn(){const w=document.getElementById('ward');tstClick(document.querySelector('#wardtabs [data-wt=friends]'));
+        const inp=document.getElementById('fwname');inp.value='Moss';inp.dispatchEvent(new Event('input'));
+        tstClick(w);if(w.style.display==='flex')throw new Error('tapping outside did not close');if(!FR.mk||FR.mk.name!=='Moss')throw new Error('the half-made friend was not kept');
         const s1=JSON.parse(JSON.stringify(gatherSave()));applySave(s1);                        // as if the game was closed and opened again
-        openStudio();if(ST.ops.length!==n0||document.getElementById('frname').value!=='Moss')throw new Error('the unfinished drawing did not come back');
-        tstClick(document.getElementById('frmake'));if(FR.wip)throw new Error('the kept drawing was not cleared');}}],
-    done:()=>FR.list.length===1&&FR.list[0].name==='Moss',expect:['drawfriend']}]});
+        openMaker();if(!FW||FW.name!=='Moss')throw new Error('the half-made friend did not come back');
+        tstClick(document.getElementById('fwmake'));if(FR.mk)throw new Error('the kept friend was not cleared');}}],
+    done:()=>FR.list.length===1&&FR.list[0].name==='Moss'&&!!FR.list[0].look,expect:['drawfriend']}]});
+function tstMakeFriend(name,place,favs,age){   // the robot makes a friend the way Gaby would: tap tiles, then name, home and favourites
+  const tab=k=>tstClick(document.querySelector('#wardtabs [data-wt='+k+']'));
+  tab('me');const grp=lb=>[...document.querySelectorAll('#wardrows .wgrp')].find(g=>g.querySelector('.wlbl').textContent===lb);
+  if(age){const g=grp('how big?');tstClick([...g.querySelectorAll('.wopt')].find(o=>o.textContent===age));}
+  tstClick(grp('hair').querySelectorAll('.wopt')[2]);tab('clothes');tstClick(document.querySelectorAll('#wardrows .wopt')[1]);
+  tab('friends');const inp=document.getElementById('fwname');inp.value=name;inp.dispatchEvent(new Event('input'));
+  if(place)tstClick([...document.querySelectorAll('#wardrows .frp')].find(q=>q.textContent.indexOf(place)>=0));
+  (favs||[]).forEach(k=>tstClick([...document.querySelectorAll('#wardrows .frf')].find(q=>q.textContent===NAMES[k])));
+  tstClick(document.getElementById('fwmake'));}
 
 /* ======================= the stories, for the test robot (new in v41) =======================
    every way into a story, in one list: how the world must be first, the real trigger, and what it should award.
@@ -12712,11 +12836,11 @@ document.getElementById('savemake').addEventListener('click',async e=>{e.stopPro
 document.getElementById('saveload').addEventListener('click',async e=>{e.stopPropagation();
   const msg=document.getElementById('savemsg'),s=await readSaveCode(document.getElementById('savecode').value);
   if(!s){msg.textContent="hmm, that code doesn't look right. check it was copied all the way to the end.";beep(200,.15,'square',.03);return;}
-  if(!confirm('Load this save code? It will replace the game on this device.'))return;
+  if(!(await gAsk('Load this save code? It will replace the game on this device.','load it','not now')))return;
   noSave=true;try{localStorage.setItem(SAVEKEY,JSON.stringify(s));location.reload();}
   catch(err){noSave=false;applySave(s);msg.textContent='✔ loaded!';shut('book');}});
-document.getElementById('savewipe').addEventListener('click',e=>{e.stopPropagation();
-  if(!confirm("Start the whole game over? Everything Gaby found, every friend and every quest will be forgotten. (The clothes, the 🙂 me settings and the sound setting stay.)"))return;
+document.getElementById('savewipe').addEventListener('click',async e=>{e.stopPropagation();
+  if(!await gAsk("Start the whole game over? Everything Gaby found, every friend and every quest will be forgotten. (The clothes, the 🙂 me settings and the sound setting stay.)",'start over','keep playing'))return;
   noSave=true;try{localStorage.removeItem(SAVEKEY);}catch(err){}location.reload();});
 addEventListener('pagehide',writeSave);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')writeSave();});
