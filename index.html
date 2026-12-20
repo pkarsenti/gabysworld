@@ -12052,6 +12052,18 @@ function lairDraw(cam){const L=cam.x-VW/2-60,R2=cam.x+VW/2+60,top=GY-460;
       x.save();x.translate(s+e*330,GY-180);x.rotate(e*Math.PI*1.2);fcirc(0,0,140,15213,'#6f7f98',5);glyphs(-50,-10,4,15231);x.restore();}}
   stroke(5);fbox(LR.x0+40,GY-200,90,200,15241,'#2c3346',5);                        // the way back out (light from outside)
   x.save();x.globalAlpha=.35;x.fillStyle='#f7d682';x.fillRect(LR.x0+50,GY-190,70,190);x.restore();
+  if(LAIR.met){const dx0=52890;   // (v51) "this is MY lair now"
+    stroke(3);rline(dx0-10,top,dx0+20,GY-360,15301,1);rline(dx0+250,top,dx0+220,GY-360,15302,1);
+    x.save();x.translate(dx0+120,GY-330);x.rotate(-.04);fbox(-130,-30,260,64,15303,'#d9b98a',4);x.fillStyle=TOMATO;x.font='800 22px '+PF;x.textAlign='center';x.fillText('WOBBLES LAIR',0,-4);x.fillStyle=INK;x.font='700 14px '+PF;x.fillText('no grownups!!',0,20);x.restore();
+    ['A','E','G'].forEach((ch,i)=>{const fx=dx0-150+i*60,fy=GY-280+(i%2)*14;stroke(2.5);rline(fx-30,fy-30,fx+30,fy-30+(i%2?-14:14),15310+i,0);x.save();x.translate(fx,fy);x.rotate((i-1)*.08);
+      x.fillStyle=['#f7d36b','#9fd0e8','#f39bb0'][i];x.beginPath();x.moveTo(-22,-28);x.lineTo(22,-28);x.lineTo(0,14);x.closePath();x.fill();stroke(3);x.stroke();x.fillStyle=INK;x.font='800 18px '+PF;x.textAlign='center';x.fillText(ch,0,-6);x.restore();});
+    fbox(dx0-190,GY-40,130,40,15320,'#b98a5a',4);fbox(dx0-180,GY-62,110,26,15321,'#f7f0f6',4);fbox(dx0-130,GY-60,60,22,15322,'#9fd0e8',3);   // a little bed, with a blanket
+    fillCirc(dx0-168,GY-74,14,15323,'#c98a4a');fillCirc(dx0-178,GY-86,6,15324,'#c98a4a');fillCirc(dx0-158,GY-86,6,15325,'#c98a4a');   // and a teddy
+    fbox(dx0-20,GY-70,90,70,15330,'#b98a5a',4);stroke(2.5);rline(dx0-20,GY-35,dx0+70,GY-35,15331,0);   // a crate...
+    x.fillStyle='#f7d36b';x.beginPath();x.moveTo(dx0+5,GY-118);x.lineTo(dx0+45,GY-118);x.quadraticCurveTo(dx0+42,GY-86,dx0+25,GY-84);x.quadraticCurveTo(dx0+8,GY-86,dx0+5,GY-118);x.fill();stroke(3);x.stroke();   // ...with a trophy on it
+    x.fillRect(dx0+20,GY-84,10,8);fbox(dx0+10,GY-76,30,8,15332,'#f7d36b',2.5);stroke(3);x.beginPath();x.arc(dx0+3,GY-106,8,Math.PI*.5,Math.PI*1.5);x.stroke();x.beginPath();x.arc(dx0+47,GY-106,8,-Math.PI*.5,Math.PI*.5);x.stroke();
+    [['#d9654b',0],['#6f9bd0',-14],['#86a873',-28]].forEach(([c,y],i)=>fbox(dx0+90+i*3,GY-14+y,64,14,15340+i,c,3));   // a pile of library books (overdue)
+    fbox(dx0+180,GY-40,56,40,15345,'#f3c9d4',3);fbox(dx0+186,GY-58,44,18,15346,'#f7f0f6',3);x.fillStyle='#f3a35b';x.fillRect(dx0+206,GY-74,4,16);if((t>>3)%2)fillCirc(dx0+208,GY-78,4,15347,'#f7d36b');}   // and a cake, with a candle
   /* Wobble, when he's out */
   const W=LAIR.wob;if(W.vis&&!CAST.wobble){const hy=W.hop>0?Math.sin(W.hop/20*Math.PI)*26:0;drawDuck(W.x,GY-hy,Object.assign({},DK.wobble,{face:P.x<W.x?-1:1,air:hy>4}));
     }}
@@ -12122,13 +12134,19 @@ function drawGiant(cx,gy,s,o){o=o||{};const M=o.dark?'#5d6a78':'#7d8b96',M2=o.da
   fbox(-280,by-360,560,380,9930,M,8);x.fillStyle=moss;x.fillRect(-270,by-40,140,30);x.fillRect(60,by-300,90,40);
   for(let i=0;i<8;i++){stroke(5,'#5e8a52');x.beginPath();const vx=-250+i*70;x.moveTo(vx,by-360);x.quadraticCurveTo(vx+20,by-260,vx-6,by-160-rp(i)*120);x.stroke();fillCirc(vx-6,by-160-rp(i)*120,10,9940+i,'#86a873');}
   if(o.booster)[-1,1].forEach(d=>{x.fillStyle='#5a4a3a';x.beginPath();x.moveTo(d*250,by-360);x.lineTo(d*200,by-360);x.lineTo(-d*40,by);x.lineTo(d*20,by);x.closePath();x.fill();stroke(5);x.stroke();});
-  fcirc(0,by-180,80,9950,'#56677e',7);fillCirc(0,by-180,30,9951,o.eyes?'#9fe8ff':'#3d6f86');
-  fbox(-380,by-340,100,300,9952,M2,7);fbox(280,by-340,100,300,9953,M2,7);fcirc(-330,by-20,58,9954,M,7);fcirc(330,by-20,58,9955,M,7);
-  fbox(-150,by-520,300,170,9956,M,8);
-  [-1,1].forEach(d=>{stroke(26,INK);x.beginPath();x.moveTo(d*80,by-520);x.quadraticCurveTo(d*140,by-700,d*230,by-720);x.stroke();stroke(18,'#7d8b96');x.stroke();
-    fcirc(d*240,by-730,60,9960+d,'#56677e',6);fcirc(d*240,by-730,40,9962+d,'#1b2433',4);
-    if(o.eyes){const g=x.createRadialGradient(d*240,by-730,0,d*240,by-730,40);g.addColorStop(0,'rgba(127,224,255,.7)');g.addColorStop(1,'rgba(127,224,255,0)');x.fillStyle=g;x.beginPath();x.arc(d*240,by-730,40,0,7);x.fill();
-      fillCirc(d*240+(o.look||0)*12,by-730,14,9964+d,'#9fe8ff');}});
+  fbox(-95,by-335,190,310,9950,'#56677e',7);fbox(-75,by-315,150,270,9951,o.eyes?'#9fd8ea':'#2c3a4a',5);stroke(5);rline(-75,by-225,75,by-225,9957,1);rline(-75,by-135,75,by-135,9958,1);   // (v51) from her drawing
+  if(o.eyes){x.save();x.globalAlpha=.35;x.fillStyle='#f3ecd8';x.fillRect(-60,by-305,30,250);x.restore();}
+  [-1,1].forEach(d=>{const ax=d*330;fbox(ax-50,by-340,100,300,9952+d,M2,7);for(let y=by-300;y<by-50;y+=50){stroke(5,'rgba(43,43,43,.45)');rline(ax-46,y,ax+46,y,9953+d+y,0);}
+    stroke(26,INK);x.beginPath();x.moveTo(ax-34,by-40);x.quadraticCurveTo(ax-60,by+30,ax-20,by+70);x.moveTo(ax+34,by-40);x.quadraticCurveTo(ax+60,by+30,ax+20,by+70);x.stroke();
+    stroke(16,M);x.stroke();fbox(ax-58,by-60,116,36,9954+d,M,6);});   // the claw
+  fbox(-70,by-440,140,90,9956,M2,7);for(let y=by-420;y<by-360;y+=22){stroke(5,'rgba(43,43,43,.45)');rline(-66,y,66,y,9970+y,0);}   // the stripy neck
+  fbox(-200,by-700,400,270,9971,M,8);x.fillStyle=moss;x.fillRect(-190,by-700,120,22);x.fillRect(90,by-470,80,26);
+  const lit=o.eyes?'#9fe8ff':'#2c3a4a';fbox(-150,by-660,100,90,9972,lit,6);fbox(40,by-670,120,100,9973,lit,6);x.fillStyle=M2;x.fillRect(44,by-666,112,34);stroke(5);rline(40,by-632,160,by-632,9974,1);   // square eyes, one sleepy lid
+  fbox(-90,by-540,180,62,9975,'#2c3a4a',5);for(let i=1;i<5;i++){stroke(5,'#8d9cad');rline(-90+i*36,by-534,-90+i*36,by-484,9976+i,0);}   // the grille mouth
+  [-1,1].forEach(d=>{stroke(24,INK);x.beginPath();x.moveTo(d*120,by-700);x.quadraticCurveTo(d*150,by-800,d*230,by-820);x.stroke();stroke(16,'#7d8b96');x.stroke();
+    fcirc(d*240,by-825,52,9960+d,'#56677e',6);fcirc(d*240,by-825,34,9962+d,'#1b2433',4);
+    if(o.eyes){const g=x.createRadialGradient(d*240,by-825,0,d*240,by-825,34);g.addColorStop(0,'rgba(127,224,255,.7)');g.addColorStop(1,'rgba(127,224,255,0)');x.fillStyle=g;x.beginPath();x.arc(d*240,by-825,34,0,7);x.fill();
+      fillCirc(d*240+(o.look||0)*10,by-825,12,9964+d,'#9fe8ff');}});
   x.restore();}
 function lairEye(lx,ly,open,glow){const e=LEYE,top=GY-462,sw=Math.sin(t*.012)*7,ex=e.x+sw,ey=e.y+Math.sin(t*.02)*3;
   fbox(e.x-70,top-6,140,26,15168,'#56677e',5);for(let i=0;i<5;i++)fillCirc(e.x-56+i*28,top+7,3.5,15169+i,'#8d9cad');   // the plate in the ceiling
@@ -12403,21 +12421,21 @@ FEATURE('keys',{
    a windscreen view like the plane's, but you steer: ◀ ▶ to turn, it always walks on. the ruins (craters, vine towers),
    then palm trees, then two pyramids, then the launch place by the sea. bumping into things just turns you round them;
    a little star at the top always points the way. */
-const M7={on:0,t:0,x:0,z:0,a:0,v:0,step:0,done:null};const M7GOAL={x:0,z:9200};
+const M7={on:0,t:0,x:0,z:0,a:0,v:0,step:0,done:null};const M7GOAL={x:0,z:12200};
 const M7OBJ=(()=>{const L=[];let i=0;
-  for(;i<10;i++)L.push({k:'tower',x:(rp(i*7+1)-.5)*3600,z:500+rp(i*7+2)*2700,r:110,s:rp(i*7+3)});
-  for(let j=0;j<34;j++)L.push({k:'palm',x:(rp(j*5+300)-.5)*3800,z:3300+rp(j*5+301)*2800,r:50,s:rp(j*5+302)});
-  L.push({k:'pyr',x:-950,z:6900,r:420,s:1},{k:'pyr',x:1150,z:7500,r:330,s:.75});
-  return L.filter(o=>Math.abs(o.x)>260||o.k==='pyr');})();
+  for(;i<10;i++)L.push({k:'tower',x:(rp(i*7+1)-.5)*3600,z:400+rp(i*7+2)*1900,r:110,s:rp(i*7+3)});
+  for(let j=0;j<34;j++)L.push({k:'palm',x:(rp(j*5+300)-.5)*3800,z:5700+rp(j*5+301)*2600,r:50,s:rp(j*5+302)});
+  L.push({k:'pyr',x:-950,z:9000,r:420,s:1},{k:'pyr',x:1150,z:9700,r:330,s:.75});
+  [3700,4350,5000].forEach((z,i)=>[-1,1].forEach(d=>L.push({k:'town',x:d*(780+i*40),z:z+d*120,r:330,v:i})));   // (v51) Gaby's town, both sides of the way
+  return L.filter(o=>Math.abs(o.x)>260||o.k==='pyr'||o.k==='town');})();
 // (v51) things to see on the way, big enough to spot from way up high (we never stop):
 // a trail of old giant footprints full of flowers, a herd of giraffes in the palms, and Gaby's own town, with tiny people waving
-const M7STEPS=[...Array(34)].map((_,i)=>{const z=900+i*240;return{x:Math.sin(z*.0009)*520+(i%2?95:-95),z,i};});
-const M7HERD=[...Array(6)].map((_,i)=>({x:820+rp(i+900)*520,z:4300+i*170+rp(i+910)*90,s:.9+rp(i+920)*.5,ph:i*1.3}));
-const M7TOWN={x:-1150,z:1700};
-const M7SAYS=[{z:700,near:()=>Math.abs(M7.x-M7TOWN.x)<2600,who:0,txt:'look! it’s our town! hi everybody!'},{z:820,who:-110,txt:'they look like little ants!'},
-  {z:1250,who:999,txt:'my old friend walked here... long, long ago.'},{z:1450,who:0,txt:'the footprints are full of flowers!'},
-  {z:4150,who:-190,txt:'GIRAFFES! hi giraffes!'},{z:4350,who:110,txt:'ARR... mind yer big feet, matey!'}];
-const M7CRATER=[...Array(10)].map((_,i)=>({x:(rp(i*3+700)-.5)*3400,z:400+rp(i*3+701)*2700,r:160+rp(i*3+702)*220}));
+const M7STEPS=[...Array(47)].map((_,i)=>{const z=900+i*240;return{x:Math.sin(z*.0009)*520+(i%2?95:-95),z,i};});
+const M7HERD=[...Array(6)].map((_,i)=>({x:820+rp(i+900)*520,z:6600+i*170+rp(i+910)*90,s:.9+rp(i+920)*.5,ph:i*1.3}));
+const M7SAYS=[{z:1250,who:999,txt:'my old friend walked here... long, long ago.'},{z:1450,who:0,txt:'the footprints are full of flowers!'},
+  {z:3350,who:0,txt:'look! it’s our town! hi everybody!'},{z:3850,who:-110,txt:'they look like little ants!'},
+  {z:6400,who:-190,txt:'GIRAFFES! hi giraffes!'},{z:6650,who:110,txt:'ARR... mind yer big feet, matey!'}];
+const M7CRATER=[...Array(10)].map((_,i)=>({x:(rp(i*3+700)-.5)*3400,z:300+rp(i*3+701)*1900,r:160+rp(i*3+702)*220}));
 function m7Start(done){Object.assign(M7,{on:1,t:0,x:0,z:0,a:0,v:0,step:0,done,said:0,say:null});document.body.classList.add('drive');}
 function m7Tick(){if(!M7.on)return;M7.t++;
   if(key.left)M7.a-=.024;if(key.right)M7.a+=.024;
@@ -12431,13 +12449,13 @@ function m7Tick(){if(!M7.on)return;M7.t++;
   if(Math.hypot(M7.x-M7GOAL.x,M7.z-M7GOAL.z)<520||M7.t>60*150){M7.on=0;document.body.classList.remove('drive');const d=M7.done;M7.done=null;if(d)d();}}
 const M7FOG=[223,232,216],hexRGB=h=>[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)];
 const M7C={sea:hexRGB('#8cc3dc'),wet:hexRGB('#f3e6c2'),g1:hexRGB('#b5cf95'),g2:hexRGB('#a9c788'),s1:hexRGB('#ecd9a4'),s2:hexRGB('#e2cc94'),cr:hexRGB('#c9dcab'),cb:hexRGB('#8fb070')},M7T=[0,0,0];
-function m7GroundRGB(wx,wz){const C=M7C,sw=Math.sin(wx*.004)*120;if(wz>9550+sw)return C.sea;if(wz>9400+sw)return C.wet;
+function m7GroundRGB(wx,wz){const C=M7C,sw=Math.sin(wx*.004)*120;if(wz>12550+sw)return C.sea;if(wz>12400+sw)return C.wet;
   if(wz<3300)for(const k of M7CRATER){const dx=wx-k.x,dz=wz-k.z,d2=dx*dx+dz*dz;if(d2<k.r*k.r)return d2>k.r*k.r*.67?C.cr:C.cb;}
-  const sand=Math.max(0,Math.min(1,(wz-3600)/2400)),ch=((Math.floor(wx/260)+Math.floor(wz/260))&1),a=ch?C.g1:C.g2,b=ch?C.s1:C.s2;
+  const sand=Math.max(0,Math.min(1,(wz-7700)/1500)),ch=((Math.floor(wx/260)+Math.floor(wz/260))&1),a=ch?C.g1:C.g2,b=ch?C.s1:C.s2;
   M7T[0]=a[0]+(b[0]-a[0])*sand;M7T[1]=a[1]+(b[1]-a[1])*sand;M7T[2]=a[2]+(b[2]-a[2])*sand;return M7T;}
-function m7Ground(wx,wz){if(wz>9550+Math.sin(wx*.004)*120)return'#8cc3dc';
+function m7Ground(wx,wz){if(wz>12550+Math.sin(wx*.004)*120)return'#8cc3dc';
   if(wz>9400+Math.sin(wx*.004)*120)return'#f3e6c2';
-  const sand=Math.max(0,Math.min(1,(wz-3600)/2400)),ch=((Math.floor(wx/260)+Math.floor(wz/260))&1);
+  const sand=Math.max(0,Math.min(1,(wz-7700)/1500)),ch=((Math.floor(wx/260)+Math.floor(wz/260))&1);
   let c=lerpCol(ch?'#b5cf95':'#a9c788',ch?'#ecd9a4':'#e2cc94',sand);
   if(wz<3300)for(const k of M7CRATER){const d=Math.hypot(wx-k.x,wz-k.z);if(d<k.r){c=d>k.r*.82?'#c9dcab':'#8fb070';break;}}
   return c;}
@@ -12449,18 +12467,18 @@ function m7Draw(){const W=innerWidth,H=innerHeight,f=H*.95,bob=Math.abs(Math.sin
   x.fillStyle=lerpCol('#cfdfc9','#e9dcb4',Math.max(0,Math.min(1,(M7.z-3000)/3000)));x.beginPath();x.moveTo(0,hor+2);for(let X=0;X<=W+20;X+=20)x.lineTo(X,hor-20-14*Math.sin((X+M7.a*800)*.01+1)-8*Math.sin((X+M7.a*800)*.031));x.lineTo(W,hor+2);x.fill();
   // the ground: stripes rushing by, like the plane rides (smooth and cheap); the sea and sand go by how far along we are
   for(let y=Math.ceil(hor);y<H+3;y+=3){const zr=camY*f/(y-hor+.5),wz=M7.z+zr*ca,band=Math.floor(wz/60)&1,sh=Math.sin((M7.x+zr*sa)*.004)*120;
-    let c;if(zr>9000)c='#dfe8d8';else if(wz>9550+sh)c=band?'#8cc3dc':'#84bdd7';else if(wz>9400+sh)c='#f3e6c2';
-    else{const sand=Math.max(0,Math.min(1,(wz-3600)/2400));c=lerpCol(band?'#a9cf86':'#9cc47a',band?'#ecd9a4':'#e2cc94',sand);}
+    let c;if(zr>9000)c='#dfe8d8';else if(wz>12550+sh)c=band?'#8cc3dc':'#84bdd7';else if(wz>12400+sh)c='#f3e6c2';
+    else{const sand=Math.max(0,Math.min(1,(wz-7700)/1500));c=lerpCol(band?'#a9cf86':'#9cc47a',band?'#ecd9a4':'#e2cc94',sand);}
     x.fillStyle=c;x.fillRect(0,y,W,3);}
   const proj=(wx,wz)=>{const dx=wx-M7.x,dz=wz-M7.z,xr=dx*ca-dz*sa,zr=dx*sa+dz*ca;if(zr<40)return null;const k=f/zr;return{x:W/2+xr*k,y:hor+camY*k,k,zr};};
   {const ringE=(k,rx,rz,col,n)=>{const P=[];n=n||28;for(let i=0;i<n;i++){const an=i/n*Math.PI*2,dx=k.x+Math.cos(an)*rx-M7.x,dz=k.z+Math.sin(an)*rz-M7.z;P.push([dx*ca-dz*sa,dx*sa+dz*ca]);}
       const N=60,C=[];for(let i=0;i<P.length;i++){const A=P[i],B=P[(i+1)%P.length];if(A[1]>=N)C.push(A);if((A[1]>=N)!==(B[1]>=N)){const u=(N-A[1])/(B[1]-A[1]);C.push([A[0]+(B[0]-A[0])*u,N]);}}
       if(C.length<3)return;x.fillStyle=col;x.beginPath();C.forEach(([xr,zr],i)=>{const kk=f/zr,X=W/2+xr*kk,Y=hor+camY*kk;i?x.lineTo(X,Y):x.moveTo(X,Y);});x.closePath();x.fill();},ring=(k,r,col)=>ringE(k,r,r,col);
     for(const k of M7CRATER){const dz=(k.x-M7.x)*sa+(k.z-M7.z)*ca;if(dz<-k.r||dz>6000)continue;ring(k,k.r,'#c9dcab');ring(k,k.r*.82,'#8fb070');}
-    for(const k of M7STEPS){const dz=(k.x-M7.x)*sa+(k.z-M7.z)*ca;if(dz<-200||dz>3800)continue;const sand=k.z>3600;
+    for(const k of M7STEPS){const dz=(k.x-M7.x)*sa+(k.z-M7.z)*ca;if(dz<-200||dz>3800)continue;const sand=k.z>8300;
       ringE(k,62,120,sand?'#cdb27a':'#7f9e63');ringE({x:k.x,z:k.z+150},40,34,sand?'#cdb27a':'#7f9e63');   // a big foot and its toe
       for(let j=0;j<5;j++){const p=proj(k.x+(rp(k.i*9+j)-.5)*80,k.z+(rp(k.i*9+j+5)-.5)*170);if(p)fillCirc(p.x,p.y,Math.max(1.5,9*p.k),k.i*9+j,['#f7d36b','#f39bb0','#f7f0f6','#c79be6'][j%4]);}}}
-  const L=M7OBJ.concat([{k:'goal',x:M7GOAL.x,z:M7GOAL.z},{k:'town',x:M7TOWN.x,z:M7TOWN.z}],M7HERD.map(g=>({k:'raffe',x:g.x,z:g.z,g}))).map(o=>({o,p:proj(o.x,o.z)})).filter(q=>q.p&&(q.p.zr<7000||q.o.k==='town')&&q.p.x>-400&&q.p.x<W+400).sort((a,b)=>b.p.zr-a.p.zr);
+  const L=M7OBJ.concat([{k:'goal',x:M7GOAL.x,z:M7GOAL.z}],M7HERD.map(g=>({k:'raffe',x:g.x,z:g.z,g}))).map(o=>({o,p:proj(o.x,o.z)})).filter(q=>q.p&&q.p.zr<7000&&q.p.x>-400&&q.p.x<W+400).sort((a,b)=>b.p.zr-a.p.zr);
   const nt=false;L.forEach(({o,p},i)=>{const sc=p.k*2.2;if(sc>3.2&&o.k!=='goal')return;x.save();x.translate(p.x,p.y);x.scale(sc,sc);if(sc>2.4)x.globalAlpha=Math.max(0,(3.2-sc)/.8);   // very close things fade out (and are cheap)
     if(o.k==='tower'){const tk=(o.s*5|0)%5,T=towerSpec(tk,0),cv=towerArt(tk,0,nt);x.drawImage(cv,-T.w/2-30,-T.h-40,T.w+60,T.h+70);}
     else if(o.k==='palm'){if(!M7.palm){const c=document.createElement('canvas');c.width=360;c.height=420;const keep=x;x=c.getContext('2d');x.scale(2,2);x.translate(90,190);   // drawn once, then stamped
